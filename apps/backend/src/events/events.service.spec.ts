@@ -65,7 +65,10 @@ describe('EventsService', () => {
           create: jest.fn(),
           update: jest.fn(),
           groupBy: jest.fn().mockResolvedValue([]),
+          updateMany: jest.fn(),
+          count: jest.fn().mockResolvedValue(0),
         },
+        restaurant: { findUnique: jest.fn().mockResolvedValue({ nameEn: "R", nameAr: "ر" }) },
         $transaction: jest.fn(),
       },
     };
@@ -90,6 +93,7 @@ describe('EventsService', () => {
           useValue: {
             followedRestaurantNews: jest.fn().mockResolvedValue(undefined),
             bookingStatusChanged: jest.fn().mockResolvedValue(undefined),
+            eventChangedForBookings: jest.fn().mockResolvedValue(undefined),
           },
         },
       ],
@@ -426,6 +430,71 @@ describe('EventsService', () => {
       expect(prisma.db.restaurantEvent.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { moderationStatus: 'HIDDEN' } }),
       );
+    });
+  });
+
+  describe('changing or removing an event with booked guests', () => {
+    const owned = {
+      id: 'ev1',
+      restaurantId,
+      titleEn: 'Night',
+      titleAr: 'ليلة',
+      isActive: true,
+      price: null,
+      capacity: null,
+      isRecurring: false,
+      eventDate: new Date('2026-12-10T17:00:00Z'),
+      recurringDaysOfWeek: [],
+      recurringTime: null,
+      deletedAt: null,
+    };
+    const user = { sub: restaurantId } as never;
+    const booked = [{ id: 'b1', guestPhoneNormalized: '07701234567' }];
+
+    it('needs a note for the guests when the date changes, then moves and tells them', async () => {
+      prisma.db.restaurantEvent.findUnique.mockResolvedValue(owned);
+      prisma.db.chefTableBooking.findMany.mockResolvedValue(booked);
+      await expect(service.update(restaurantId, 'ev1', { eventDate: '2026-12-11T17:00:00Z' }, user)).rejects.toThrow(BadRequestException);
+
+      const moved = new Date('2026-12-11T17:00:00Z');
+      prisma.db.restaurantEvent.update.mockResolvedValueOnce({ ...owned, eventDate: moved });
+      await service.update(restaurantId, 'ev1', { eventDate: '2026-12-11T17:00:00Z', changeNote: 'Moved a day for the match' }, user);
+      expect(prisma.db.chefTableBooking.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['b1'] } },
+        data: { restaurantNote: 'Moved a day for the match', reservationDate: moved },
+      });
+    });
+
+    it('cancels the bookings when the event is switched off', async () => {
+      prisma.db.restaurantEvent.findUnique.mockResolvedValue(owned);
+      prisma.db.chefTableBooking.findMany.mockResolvedValue(booked);
+      prisma.db.restaurantEvent.update.mockResolvedValueOnce({ ...owned, isActive: false });
+      await service.update(restaurantId, 'ev1', { isActive: false, changeNote: 'Singer is ill' }, user);
+      expect(prisma.db.chefTableBooking.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['b1'] } },
+        data: { status: 'CANCELLED', restaurantNote: 'Singer is ill' },
+      });
+    });
+
+    it('keeps an event that has bookings hidden instead of erasing it', async () => {
+      prisma.db.restaurantEvent.findUnique.mockResolvedValue(owned);
+      prisma.db.chefTableBooking.findMany.mockResolvedValue(booked);
+      await expect(service.remove(restaurantId, 'ev1', user)).rejects.toThrow(BadRequestException);
+
+      prisma.db.chefTableBooking.count.mockResolvedValueOnce(3);
+      await service.remove(restaurantId, 'ev1', user, 'Closed for renovation');
+      expect(prisma.db.restaurantEvent.delete).not.toHaveBeenCalled();
+      expect(prisma.db.restaurantEvent.update).toHaveBeenCalledWith({
+        where: { id: 'ev1' },
+        data: { isActive: false, deletedAt: expect.any(Date) },
+      });
+    });
+
+    it('erases an event nobody ever booked', async () => {
+      prisma.db.restaurantEvent.findUnique.mockResolvedValue(owned);
+      prisma.db.chefTableBooking.findMany.mockResolvedValue([]);
+      await service.remove(restaurantId, 'ev1', user);
+      expect(prisma.db.restaurantEvent.delete).toHaveBeenCalledWith({ where: { id: 'ev1' } });
     });
   });
 });

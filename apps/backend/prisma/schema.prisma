@@ -853,6 +853,8 @@ model ChefTableBooking {
   reservationDate      DateTime
   status               BookingStatus @default(PENDING)
   notes                String?
+  // Why the restaurant changed or cancelled the event, shown to the guest.
+  restaurantNote       String?
   // Client-generated, one per genuine booking attempt (not per HTTP
   // request) - lets createReservation recognize a resubmission (e.g. a
   // customer double-tapping "Book" after the app looked like it hung) and
@@ -952,6 +954,9 @@ model RestaurantEvent {
   recurringTime       String? // recurring events: "HH:mm"
 
   isActive         Boolean          @default(true)
+  // Deleted by the restaurant while it had bookings: kept (hidden) so the
+  // booking history and no-show records stay, gone from every list.
+  deletedAt        DateTime?
   moderationStatus ModerationStatus @default(VISIBLE)
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt

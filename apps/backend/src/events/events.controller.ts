@@ -31,8 +31,8 @@ export class EventsController {
 
   @UseGuards(ApprovedPartnerGuard, ManagerOrOwnerGuard)
   @Delete('restaurants/me/events/:id')
-  remove(@Req() req: { user: PartnerJwtPayload }, @Param('id') id: string) {
-    return this.events.remove(req.user.sub, id, req.user);
+  remove(@Req() req: { user: PartnerJwtPayload }, @Param('id') id: string, @Query('reason') reason?: string) {
+    return this.events.remove(req.user.sub, id, req.user, reason?.slice(0, 300));
   }
 
   @UseGuards(ManagerOrOwnerGuard)

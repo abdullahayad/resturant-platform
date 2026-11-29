@@ -306,7 +306,8 @@
     "keep": "No, keep it",
     "cancelFailed": "Couldn't cancel the booking.",
     "viewRestaurant": "View restaurant",
-    "edit": "Edit booking"
+    "edit": "Edit booking",
+    "restaurantNote": "Restaurant's note"
   },
   "myReviews": {
     "title": "My reviews",

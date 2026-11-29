@@ -93,6 +93,15 @@ export function ManageBookingSheet({
             {when.time ? ` · ${timeLabel(when.time)}` : ''}
           </AppText>
 
+          {!!b.restaurantNote && (
+            <View style={styles.note}>
+              <AppText weight="bold" style={styles.noteTitle}>
+                {t('bookings.restaurantNote')}
+              </AppText>
+              <AppText style={styles.noteText}>{b.restaurantNote}</AppText>
+            </View>
+          )}
+
           <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
             <AppText weight="semibold" style={styles.label}>
               {t('booking.guests')}
@@ -182,6 +191,9 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 12.5, color: colors.green },
   title: { fontSize: 19, marginTop: 10 },
   sub: { fontSize: 13.5, color: colors.muted, marginTop: 2 },
+  note: { marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: colors.surface, gap: 2 },
+  noteTitle: { fontSize: 12.5, color: colors.orangeDark },
+  noteText: { fontSize: 13.5, color: colors.text },
   scroll: { flexShrink: 1 },
   form: { paddingTop: 12, paddingBottom: 4, gap: 6 },
   label: { fontSize: 13.5, marginTop: 8 },

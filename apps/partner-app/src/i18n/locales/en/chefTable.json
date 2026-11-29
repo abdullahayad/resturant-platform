@@ -75,5 +75,20 @@
     "whatsApp": "WhatsApp",
     "hint": "If they don't use WhatsApp, WhatsApp will tell you - then tap Call.",
     "noWhatsApp": "WhatsApp isn't available on this phone. You can call instead."
+  },
+  "guestNote": {
+    "label": "Note for your booked guests",
+    "changePlaceholder": "e.g. We moved it to Friday because of the football match",
+    "cancelPlaceholder": "e.g. The singer is ill - sorry, we will plan a new night soon",
+    "needed": "Write a short note for your booked guests - they get it with the notification.",
+    "editWarning_one": "1 guest has booked an upcoming date. If you change the date, time or price, they get a notification with your note.",
+    "editWarning_other": "{{count}} guests have booked upcoming dates. If you change the date, time or price, they get a notification with your note.",
+    "bookedWarning_one": "1 guest has booked an upcoming date. Their booking will be cancelled and they get a notification with your note.",
+    "bookedWarning_other": "{{count}} guests have booked upcoming dates. Their bookings will be cancelled and they get a notification with your note.",
+    "noBookings": "Nobody has booked an upcoming date.",
+    "hideTitle": "Hide this event?",
+    "deleteTitle": "Delete this event?",
+    "confirmHide": "Hide event",
+    "confirmDelete": "Delete event"
   }
 }

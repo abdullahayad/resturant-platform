@@ -484,6 +484,8 @@ export interface MyBooking {
   reservationDate: string;
   status: BookingStatus;
   notes: string | null;
+  // Why the restaurant changed or cancelled the event, when it did.
+  restaurantNote?: string | null;
   event: {
     id: string;
     titleEn: string;

@@ -67,6 +67,14 @@ export function ChefTableEventsScreen() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [localPhotoPreview, setLocalPhotoPreview] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Hide or delete waiting for confirmation (and, with booked guests, a note).
+  const [confirm, setConfirm] = useState<{ id: string; kind: 'hide' | 'delete' } | null>(null);
+  const [reason, setReason] = useState('');
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  // Editing: the event as it was, to spot date/time/price changes, and the
+  // note those changes need when guests are booked.
+  const [original, setOriginal] = useState<typeof emptyForm | null>(null);
+  const [changeNote, setChangeNote] = useState('');
 
   const loadAll = useCallback(() => {
     Promise.all([api.eventTypes(), api.myEvents(token)])
@@ -84,6 +92,8 @@ export function ChefTableEventsScreen() {
     setForm(emptyForm);
     setEditingId(null);
     setFormError(null);
+    setOriginal(null);
+    setChangeNote('');
     setLocalPhotoPreview(null);
   };
 
@@ -91,7 +101,8 @@ export function ChefTableEventsScreen() {
     setLocalPhotoPreview(null);
     setEditingId(event.id);
     setFormError(null);
-    setForm({
+    setChangeNote('');
+    const snapshot = {
       titleEn: event.titleEn,
       titleAr: event.titleAr,
       descriptionEn: event.descriptionEn ?? '',
@@ -104,7 +115,9 @@ export function ChefTableEventsScreen() {
       eventTime: event.eventDate ? new Date(event.eventDate).toTimeString().slice(0, 5) : '',
       recurringDaysOfWeek: event.recurringDaysOfWeek ?? [],
       recurringTime: event.recurringTime ?? '',
-    });
+    };
+    setForm(snapshot);
+    setOriginal(snapshot);
   };
 
   const pickPhoto = async () => {
@@ -152,6 +165,21 @@ export function ChefTableEventsScreen() {
       return;
     }
 
+    const editedEvent = editingId ? events.find((e) => e.id === editingId) : undefined;
+    const guestsAffected =
+      !!original &&
+      (editedEvent?.upcomingBookings ?? 0) > 0 &&
+      (form.price !== original.price ||
+        form.isRecurring !== original.isRecurring ||
+        form.eventDate !== original.eventDate ||
+        form.eventTime !== original.eventTime ||
+        form.recurringTime !== original.recurringTime ||
+        [...form.recurringDaysOfWeek].sort().join() !== [...original.recurringDaysOfWeek].sort().join());
+    if (guestsAffected && !changeNote.trim()) {
+      setFormError(t('guestNote.needed'));
+      return;
+    }
+
     setSubmitting(true);
     try {
       const payload = {
@@ -166,6 +194,7 @@ export function ChefTableEventsScreen() {
         eventDate: form.isRecurring ? undefined : `${form.eventDate}T${form.eventTime}:00`,
         recurringDaysOfWeek: form.isRecurring ? form.recurringDaysOfWeek : undefined,
         recurringTime: form.isRecurring ? form.recurringTime : undefined,
+        changeNote: guestsAffected ? changeNote.trim() : undefined,
       };
       if (editingId) {
         const updated = await api.updateEvent(token, editingId, payload);
@@ -182,25 +211,53 @@ export function ChefTableEventsScreen() {
     }
   };
 
-  const toggleActive = async (event: RestaurantEventItem) => {
+  const askConfirm = (id: string, kind: 'hide' | 'delete') => {
+    setReason('');
+    setConfirmError(null);
+    setConfirm({ id, kind });
+  };
+
+  const toggleActive = async (event: RestaurantEventItem, note?: string) => {
+    // Hiding an event people booked cancels their bookings: ask first.
+    if (event.isActive && (event.upcomingBookings ?? 0) > 0 && note === undefined) {
+      askConfirm(event.id, 'hide');
+      return;
+    }
     setBusyId(event.id);
     try {
-      const updated = await api.updateEvent(token, event.id, { isActive: !event.isActive });
-      setEvents((prev) => prev.map((e) => (e.id === event.id ? updated : e)));
+      const updated = await api.updateEvent(token, event.id, { isActive: !event.isActive, changeNote: note });
+      setEvents((prev) => prev.map((e) => (e.id === event.id ? { ...updated, upcomingBookings: note ? 0 : e.upcomingBookings } : e)));
+      setConfirm(null);
+    } catch (err) {
+      setConfirmError(err instanceof Error ? err.message : t('updateFailed'));
     } finally {
       setBusyId(null);
     }
   };
 
-  const removeEvent = async (id: string) => {
+  const removeEvent = async (id: string, note?: string) => {
     setBusyId(id);
     try {
-      await api.deleteEvent(token, id);
+      await api.deleteEvent(token, id, note);
       setEvents((prev) => prev.filter((e) => e.id !== id));
       if (editingId === id) resetForm();
+      setConfirm(null);
+    } catch (err) {
+      setConfirmError(err instanceof Error ? err.message : t('updateFailed'));
     } finally {
       setBusyId(null);
     }
+  };
+
+  const confirmAction = (event: RestaurantEventItem) => {
+    const booked = (event.upcomingBookings ?? 0) > 0;
+    if (booked && !reason.trim()) {
+      setConfirmError(t('guestNote.needed'));
+      return;
+    }
+    const note = booked ? reason.trim() : undefined;
+    if (confirm?.kind === 'hide') void toggleActive(event, note ?? '');
+    else void removeEvent(event.id, note);
   };
 
   return (
@@ -257,10 +314,51 @@ export function ChefTableEventsScreen() {
               <Pressable onPress={() => startEdit(event)} disabled={busyId === event.id}>
                 <Text style={styles.link}>{t('edit')}</Text>
               </Pressable>
-              <Pressable onPress={() => removeEvent(event.id)} disabled={busyId === event.id}>
+              <Pressable onPress={() => askConfirm(event.id, 'delete')} disabled={busyId === event.id}>
                 <Text style={[styles.link, styles.destructiveLink]}>{t('delete')}</Text>
               </Pressable>
             </View>
+            {confirm?.id === event.id && (
+              <View style={styles.confirmBox}>
+                <Text style={styles.confirmTitle}>
+                  {confirm.kind === 'delete' ? t('guestNote.deleteTitle') : t('guestNote.hideTitle')}
+                </Text>
+                {(event.upcomingBookings ?? 0) > 0 ? (
+                  <>
+                    <Text style={styles.confirmText}>{t('guestNote.bookedWarning', { count: event.upcomingBookings })}</Text>
+                    <FormField
+                      label={t('guestNote.label')}
+                      value={reason}
+                      onChangeText={setReason}
+                      placeholder={t('guestNote.cancelPlaceholder')}
+                      multiline
+                      maxLength={300}
+                    />
+                  </>
+                ) : (
+                  <Text style={styles.confirmText}>{t('guestNote.noBookings')}</Text>
+                )}
+                {confirmError && <Text style={styles.error}>{confirmError}</Text>}
+                <View style={styles.row}>
+                  <Pressable
+                    style={[styles.button, styles.dangerButton, styles.flex1]}
+                    onPress={() => confirmAction(event)}
+                    disabled={busyId === event.id}
+                  >
+                    {busyId === event.id ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <Text style={styles.dangerButtonText}>
+                        {confirm.kind === 'delete' ? t('guestNote.confirmDelete') : t('guestNote.confirmHide')}
+                      </Text>
+                    )}
+                  </Pressable>
+                  <Pressable style={[styles.button, styles.secondaryButton]} onPress={() => setConfirm(null)}>
+                    <Text style={styles.secondaryButtonText}>{t('cancel')}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
           </View>
         ))}
         {loading ? (
@@ -365,6 +463,21 @@ export function ChefTableEventsScreen() {
           </View>
         )}
 
+        {editingId && (events.find((e) => e.id === editingId)?.upcomingBookings ?? 0) > 0 && (
+          <View style={styles.noteBox}>
+            <Text style={styles.confirmText}>
+              {t('guestNote.editWarning', { count: events.find((e) => e.id === editingId)?.upcomingBookings ?? 0 })}
+            </Text>
+            <FormField
+              label={t('guestNote.label')}
+              value={changeNote}
+              onChangeText={setChangeNote}
+              placeholder={t('guestNote.changePlaceholder')}
+              multiline
+              maxLength={300}
+            />
+          </View>
+        )}
         {formError && <Text style={styles.error}>{formError}</Text>}
         <View style={styles.row}>
           <Pressable style={[styles.button, styles.primaryButton, styles.flex1]} onPress={submit} disabled={submitting}>
@@ -422,6 +535,12 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   cardActions: { flexDirection: 'row', gap: 16, marginTop: 4 },
   link: { color: colors.mutedForeground, fontSize: 13 },
   destructiveLink: { color: colors.destructive },
+  confirmBox: { gap: 8, marginTop: 8, padding: 12, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.destructive, backgroundColor: colors.destructiveTint15 },
+  noteBox: { gap: 8, padding: 12, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.primaryTint30, backgroundColor: colors.primaryTint15 },
+  confirmTitle: { fontSize: 14, fontWeight: '700', color: colors.foreground },
+  confirmText: { fontSize: 13, color: colors.foreground },
+  dangerButton: { backgroundColor: colors.destructive },
+  dangerButtonText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 
   formCard: {
     gap: 12,

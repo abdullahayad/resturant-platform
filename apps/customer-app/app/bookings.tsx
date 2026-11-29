@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { CalendarDays, ChevronRight, Clock, Store, Users } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, Clock, MessageSquareText, Store, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -102,6 +102,17 @@ function BookingCard({ booking: b, onCancelled }: { booking: MyBooking; onCancel
           <AppText style={styles.factText}>{t('bookings.guests', { n: b.partySize })}</AppText>
         </View>
       </View>
+      {!!b.restaurantNote && (
+        <View style={styles.note}>
+          <MessageSquareText size={15} color={colors.orangeDark} />
+          <View style={styles.noteBody}>
+            <AppText weight="bold" style={styles.noteTitle}>
+              {t('bookings.restaurantNote')}
+            </AppText>
+            <AppText style={styles.noteText}>{b.restaurantNote}</AppText>
+          </View>
+        </View>
+      )}
       <Pressable
         style={styles.restaurantButton}
         onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: b.restaurant.id } })}
@@ -144,6 +155,10 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginTop: 4 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   factText: { fontSize: 13, color: colors.muted },
+  note: { flexDirection: 'row', gap: 8, marginTop: 8, padding: 10, borderRadius: 12, backgroundColor: colors.surface },
+  noteBody: { flex: 1, gap: 2 },
+  noteTitle: { fontSize: 12.5, color: colors.orangeDark },
+  noteText: { fontSize: 13.5, color: colors.text },
   restaurantButton: {
     marginTop: 10,
     flexDirection: 'row',

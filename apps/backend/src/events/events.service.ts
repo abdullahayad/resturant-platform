@@ -71,10 +71,16 @@ export class EventsService {
 
   async list(restaurantId: string) {
     const events = await this.prisma.db.restaurantEvent.findMany({
-      where: { restaurantId, moderationStatus: { not: 'HIDDEN' } },
+      where: { restaurantId, moderationStatus: { not: 'HIDDEN' }, deletedAt: null },
       select: eventSelect,
       orderBy: { createdAt: 'desc' },
     });
+    const upcoming = await this.prisma.db.chefTableBooking.groupBy({
+      by: ['eventId'],
+      where: { restaurantId, ...this.upcomingActiveWhere() },
+      _count: { _all: true },
+    });
+    const upcomingByEvent = new Map(upcoming.map((u) => [u.eventId, u._count._all]));
 
     // Live capacity, only for events that actually have a capacity set - a
     // recurring event's capacity resets every occurrence (a Friday-night
@@ -83,10 +89,12 @@ export class EventsService {
     // specifically, not an all-time total that would never reset.
     return Promise.all(
       events.map(async (event) => {
-        if (event.capacity == null) return { ...event, bookedCount: null, capacityDate: null };
+        // Bookings still ahead: changing or removing the event tells these guests.
+        const upcomingBookings = upcomingByEvent.get(event.id) ?? 0;
+        if (event.capacity == null) return { ...event, bookedCount: null, capacityDate: null, upcomingBookings };
         const capacityDate = this.nextOccurrenceDate(event);
         const bookedCount = capacityDate ? await this.reservedCount(event.id, capacityDate) : null;
-        return { ...event, bookedCount, capacityDate };
+        return { ...event, bookedCount, capacityDate, upcomingBookings };
       }),
     );
   }
@@ -167,6 +175,26 @@ export class EventsService {
 
   async update(restaurantId: string, id: string, dto: UpdateEventDto, user: PartnerJwtPayload) {
     const before = await this.ensureOwnership(restaurantId, id);
+    const switchingOff = dto.isActive === false && before.isActive;
+    const priceChanged = dto.price !== undefined && Number(before.price ?? NaN) !== dto.price;
+    const scheduleChanged =
+      (dto.isRecurring !== undefined && dto.isRecurring !== before.isRecurring) ||
+      (dto.eventDate !== undefined && new Date(dto.eventDate).getTime() !== before.eventDate?.getTime()) ||
+      (dto.recurringDaysOfWeek !== undefined &&
+        [...dto.recurringDaysOfWeek].sort().join() !== [...before.recurringDaysOfWeek].sort().join()) ||
+      (dto.recurringTime !== undefined && dto.recurringTime !== before.recurringTime);
+    const note = dto.changeNote?.trim() || null;
+    const affected =
+      switchingOff || priceChanged || scheduleChanged
+        ? await this.prisma.db.chefTableBooking.findMany({
+            where: { eventId: id, ...this.upcomingActiveWhere() },
+            select: { id: true, guestPhoneNormalized: true },
+          })
+        : [];
+    if (affected.length && !note) {
+      throw new BadRequestException('Write a note for your booked guests explaining the change');
+    }
+
     const after = await this.prisma.db.restaurantEvent.update({
       where: { id },
       data: {
@@ -210,6 +238,24 @@ export class EventsService {
       },
       { titleEn: 'Title', price: 'Price', capacity: 'Capacity', isActive: 'Active' },
     );
+
+    if (affected.length) {
+      const ids = affected.map((b) => b.id);
+      if (switchingOff) {
+        await this.prisma.db.chefTableBooking.updateMany({
+          where: { id: { in: ids } },
+          data: { status: 'CANCELLED', restaurantNote: note },
+        });
+      } else {
+        // A one-off event that moved: its bookings move with it.
+        const moved = !after.isRecurring && after.eventDate && before.eventDate?.getTime() !== after.eventDate.getTime();
+        await this.prisma.db.chefTableBooking.updateMany({
+          where: { id: { in: ids } },
+          data: { restaurantNote: note, ...(moved ? { reservationDate: after.eventDate! } : {}) },
+        });
+      }
+      this.tellBookedGuests(restaurantId, affected, switchingOff ? 'cancelled' : 'changed', after, note!);
+    }
     if (changes.length) {
       await this.activityLog.log({
         restaurantId,
@@ -223,9 +269,31 @@ export class EventsService {
     return after;
   }
 
-  async remove(restaurantId: string, id: string, user: PartnerJwtPayload) {
+  async remove(restaurantId: string, id: string, user: PartnerJwtPayload, reason?: string) {
     const event = await this.ensureOwnership(restaurantId, id);
-    await this.prisma.db.restaurantEvent.delete({ where: { id } });
+    const note = reason?.trim() || null;
+    const affected = await this.prisma.db.chefTableBooking.findMany({
+      where: { eventId: id, ...this.upcomingActiveWhere() },
+      select: { id: true, guestPhoneNormalized: true },
+    });
+    if (affected.length && !note) {
+      throw new BadRequestException('Write a note for your booked guests explaining the cancellation');
+    }
+    if (affected.length) {
+      await this.prisma.db.chefTableBooking.updateMany({
+        where: { id: { in: affected.map((b) => b.id) } },
+        data: { status: 'CANCELLED', restaurantNote: note },
+      });
+      this.tellBookedGuests(restaurantId, affected, 'cancelled', event, note!);
+    }
+    // With any bookings at all, hide it instead of erasing it (the bookings
+    // would go with it, and with them the history and no-show records).
+    const hasBookings = await this.prisma.db.chefTableBooking.count({ where: { eventId: id } });
+    if (hasBookings) {
+      await this.prisma.db.restaurantEvent.update({ where: { id }, data: { isActive: false, deletedAt: new Date() } });
+    } else {
+      await this.prisma.db.restaurantEvent.delete({ where: { id } });
+    }
     await this.activityLog.log({
       restaurantId,
       section: 'chefTable',
@@ -237,8 +305,41 @@ export class EventsService {
 
   private async ensureOwnership(restaurantId: string, id: string) {
     const event = await this.prisma.db.restaurantEvent.findUnique({ where: { id } });
-    if (!event || event.restaurantId !== restaurantId) throw new NotFoundException('Event not found');
+    if (!event || event.restaurantId !== restaurantId || event.deletedAt) throw new NotFoundException('Event not found');
     return event;
+  }
+
+  // Bookings still ahead (today counts) that the guest is expecting.
+  // Recurring bookings are stored at midnight UTC of their day and one-off
+  // ones at the event's moment, so "from Baghdad's midnight today" covers both.
+  private upcomingActiveWhere() {
+    const today = new Date(Date.now() + BAGHDAD_OFFSET_MS).toISOString().slice(0, 10);
+    const from = new Date(new Date(`${today}T00:00:00Z`).getTime() - BAGHDAD_OFFSET_MS);
+    return { status: { in: ['PENDING' as const, 'CONFIRMED' as const] }, reservationDate: { gte: from } };
+  }
+
+  private tellBookedGuests(
+    restaurantId: string,
+    bookings: { guestPhoneNormalized: string }[],
+    kind: 'changed' | 'cancelled',
+    event: { titleEn: string; titleAr: string },
+    note: string,
+  ) {
+    this.prisma.db.restaurant
+      .findUnique({ where: { id: restaurantId }, select: { nameEn: true, nameAr: true } })
+      .then((restaurant) =>
+        restaurant
+          ? this.customerNotifications.eventChangedForBookings({
+              phones: bookings.map((b) => b.guestPhoneNormalized),
+              kind,
+              eventTitleEn: event.titleEn,
+              eventTitleAr: event.titleAr,
+              restaurant,
+              note,
+            })
+          : undefined,
+      )
+      .catch(() => {});
   }
 
   // ── Reservations ──────────────────────────────────────────────────

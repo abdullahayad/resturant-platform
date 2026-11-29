@@ -310,7 +310,8 @@
     "keep": "لا، خلّيه",
     "cancelFailed": "ما گدرنا نلغي الحجز.",
     "viewRestaurant": "شوف المطعم",
-    "edit": "عدّل الحجز"
+    "edit": "عدّل الحجز",
+    "restaurantNote": "ملاحظة المطعم"
   },
   "myReviews": {
     "title": "تقييماتي",

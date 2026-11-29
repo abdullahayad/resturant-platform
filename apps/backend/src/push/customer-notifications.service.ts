@@ -42,6 +42,34 @@ export class CustomerNotificationsService {
     );
   }
 
+  // The restaurant changed (date, time, price) or cancelled an event these
+  // guests booked; its note says why. Each guest gets it once.
+  async eventChangedForBookings(info: {
+    phones: string[];
+    kind: 'changed' | 'cancelled';
+    eventTitleEn: string;
+    eventTitleAr: string;
+    restaurant: Named;
+    note: string;
+  }) {
+    const customers = await this.prisma.db.customer.findMany({
+      where: { phone: { in: [...new Set(info.phones)] }, blockedAt: null },
+      select: { id: true },
+    });
+    if (!customers.length) return;
+    const cancelled = info.kind === 'cancelled';
+    await this.push.sendToCustomers(
+      customers.map((c) => c.id),
+      {
+        titleEn: cancelled ? 'Booking cancelled by the restaurant' : 'Your booked event changed',
+        titleAr: cancelled ? 'المطعم لغى حجزك' : 'تغيّرت الفعالية اللي حاجزها',
+        bodyEn: `${info.eventTitleEn} · ${info.restaurant.nameEn}: ${info.note}`,
+        bodyAr: `${info.eventTitleAr} · ${info.restaurant.nameAr}: ${info.note}`,
+      },
+      { screen: 'bookings' },
+    );
+  }
+
   async supportReplied(customerId: string) {
     await this.push.sendToCustomers(
       [customerId],

@@ -479,6 +479,9 @@ export interface RestaurantEventItem {
   // (the event's own date, or a recurring event's next matching weekday).
   bookedCount: number | null;
   capacityDate: string | null;
+  // Bookings still ahead: changing the date/time/price or removing the
+  // event needs a note for these guests, who are told.
+  upcomingBookings?: number;
 }
 
 export interface EventPayload {
@@ -1033,10 +1036,10 @@ export const api = {
   myEvents: (token: string) => get<RestaurantEventItem[]>('/restaurants/me/events', token),
   createEvent: (token: string, payload: EventPayload) =>
     send<RestaurantEventItem>('POST', '/restaurants/me/events', token, payload),
-  updateEvent: (token: string, id: string, payload: Partial<EventPayload> & { isActive?: boolean }) =>
+  updateEvent: (token: string, id: string, payload: Partial<EventPayload> & { isActive?: boolean; changeNote?: string }) =>
     send<RestaurantEventItem>('PATCH', `/restaurants/me/events/${id}`, token, payload),
-  deleteEvent: (token: string, id: string) =>
-    send<{ id: string }>('DELETE', `/restaurants/me/events/${id}`, token),
+  deleteEvent: (token: string, id: string, reason?: string) =>
+    send<{ id: string }>('DELETE', `/restaurants/me/events/${id}${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`, token),
 
   myFeatured: (token: string) => get<FeaturedPlacementItem[]>('/restaurants/me/featured', token),
   myFeatureFlags: (token: string) => get<string[]>('/restaurants/me/feature-flags', token),

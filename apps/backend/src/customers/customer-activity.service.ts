@@ -104,6 +104,7 @@ export class CustomerActivityService {
           reservationDate: true,
           status: true,
           notes: true,
+          restaurantNote: true,
           createdAt: true,
           event: {
             select: {

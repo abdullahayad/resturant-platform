@@ -89,6 +89,13 @@ export class CreateEventDto {
 }
 
 export class UpdateEventDto {
+  // Why the date, time or price changed, or why it's switched off - sent to
+  // everyone with an upcoming booking. Required when there are any.
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  changeNote?: string;
+
   @IsOptional()
   @IsUUID()
   eventTypeId?: string;
