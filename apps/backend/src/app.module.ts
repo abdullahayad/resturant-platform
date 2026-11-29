@@ -43,6 +43,7 @@ import { HealthyModule } from './healthy/healthy.module';
 import { HomeBannersModule } from './home-banners/home-banners.module';
 import { RamadanModule } from './ramadan/ramadan.module';
 import { InfoCheckModule } from './info-check/info-check.module';
+import { TableGameModule } from './table-game/table-game.module';
 import { AppVersionModule } from './app-version/app-version.module';
 import { AdminActivityModule } from './admin-activity/admin-activity.module';
 
@@ -87,6 +88,7 @@ import { AdminActivityModule } from './admin-activity/admin-activity.module';
     RamadanModule,
     AppVersionModule,
     InfoCheckModule,
+    TableGameModule,
     AdminActivityModule,
   ],
   controllers: [AppController, LegalController, SiteController, SupportSessionPageController, ReviewPageController],

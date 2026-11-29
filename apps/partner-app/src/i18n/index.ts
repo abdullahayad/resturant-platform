@@ -19,6 +19,7 @@ import enSettings from './locales/en/settings.json';
 import enPlaceholder from './locales/en/placeholder.json';
 import enAnalytics from './locales/en/analytics.json';
 import enPreview from './locales/en/preview.json';
+import enTableGame from './locales/en/tableGame.json';
 
 import arCommon from './locales/ar/common.json';
 import arNav from './locales/ar/nav.json';
@@ -38,6 +39,7 @@ import arSettings from './locales/ar/settings.json';
 import arPlaceholder from './locales/ar/placeholder.json';
 import arAnalytics from './locales/ar/analytics.json';
 import arPreview from './locales/ar/preview.json';
+import arTableGame from './locales/ar/tableGame.json';
 
 export const defaultNS = 'common';
 
@@ -67,6 +69,7 @@ i18next.use(initReactI18next).init({
       placeholder: enPlaceholder,
       analytics: enAnalytics,
       preview: enPreview,
+      tableGame: enTableGame,
     },
     ar: {
       common: arCommon,
@@ -87,6 +90,7 @@ i18next.use(initReactI18next).init({
       placeholder: arPlaceholder,
       analytics: arAnalytics,
       preview: arPreview,
+      tableGame: arTableGame,
     },
   },
 });

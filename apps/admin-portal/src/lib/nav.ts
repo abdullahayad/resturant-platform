@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard,
+  Dices,
   Download,
   ClipboardCheck,
   Store,
@@ -99,6 +100,7 @@ export const workspaces: Workspace[] = [
       { label: 'Content Moderation', path: '/content-moderation', icon: ShieldAlert },
       { label: 'Reviews Moderation', path: '/reviews', icon: MessageSquareWarning },
       { label: 'Promotions', path: '/promotions', icon: Percent },
+      { label: 'Game Questions', path: '/game-questions', icon: Dices },
       { label: 'Advertising', path: '/advertising', icon: Sparkles },
       { label: 'Notifications', path: '/notifications', icon: Megaphone },
     ],

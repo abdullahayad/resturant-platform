@@ -620,6 +620,71 @@ export interface VisitScanResult {
   stampCard: StampProgress | null;
 }
 
+// ---- Table game -------------------------------------------------------------
+export type Text2 = { en: string; ar: string };
+export type TableGamePrizeType = 'FREE_ITEM' | 'PERCENT_OFF';
+
+export interface TableGameSettings {
+  isActive: boolean;
+  prizeType: TableGamePrizeType;
+  prizeItemEn: string;
+  prizeItemAr: string;
+  prizePercent: number | null;
+  prizesPerDay: number;
+  championPerkEn: string;
+  championPerkAr: string;
+  floors: number | null;
+  tables: number | null;
+  yearOpened: number | null;
+  chairColour: string | null;
+  staffColour: string | null;
+  signatureDishId: string | null;
+}
+
+export interface TableGameTemplate {
+  key: string;
+  group: 'menu' | 'offers' | 'events' | 'place';
+  label: Text2;
+  needs: Text2;
+  selected: boolean;
+  available: boolean;
+  sample: { text: Text2; choices: Text2[]; correctIndex: number } | null;
+}
+
+export interface TableGameQuestion {
+  id: string;
+  text: string;
+  choices: string[];
+  correctIndex: number;
+  isActive: boolean;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  rejectionReason: string | null;
+}
+
+export interface TableGameOverview {
+  settings: TableGameSettings & { selectedTemplates: string[] };
+  templates: TableGameTemplate[];
+  questions: TableGameQuestion[];
+  colours: Record<string, Text2>;
+  dishes: { id: string; nameEn: string; nameAr: string }[];
+  summary: { readyTemplates: number; approvedOwn: number; pendingOwn: number; perGame: number; autoFill: number; priceFresh: boolean };
+}
+
+export interface TableGameGroup {
+  id: string;
+  tableLabel: string;
+  name: string;
+  createdAt: string;
+  players: { customerId: string; name: string | null }[];
+}
+
+export interface TableGameScanResult extends TableGameGroup {
+  scanned: { customerId: string; customerName: string; level: number };
+  alreadyInGroup: boolean;
+}
+
+export type TableGameQuestionInput = { text: string; choices: string[]; correctIndex: number; isActive?: boolean };
+
 export interface ReservationItem {
   id: string;
   eventId: string;
@@ -1012,6 +1077,21 @@ export const api = {
   scanVisit: (token: string, code: string) => send<VisitScanResult>('POST', '/visits/scan', token, { code }),
   redeemStampReward: (token: string, customerId: string) =>
     send<StampProgress & { redeemed: true }>('POST', '/visits/reward', token, { customerId }),
+  tableGame: (token: string) => get<TableGameOverview>('/table-game/me', token),
+  updateTableGameSettings: (token: string, payload: TableGameSettings) =>
+    send<TableGameSettings>('PUT', '/table-game/me/settings', token, payload),
+  setTableGameTemplates: (token: string, keys: string[]) => send<unknown>('PUT', '/table-game/me/templates', token, { keys }),
+  createTableGameQuestion: (token: string, payload: TableGameQuestionInput) =>
+    send<TableGameQuestion>('POST', '/table-game/me/questions', token, payload),
+  updateTableGameQuestion: (token: string, id: string, payload: Partial<TableGameQuestionInput>) =>
+    send<TableGameQuestion>('PATCH', `/table-game/me/questions/${id}`, token, payload),
+  deleteTableGameQuestion: (token: string, id: string) => send<unknown>('DELETE', `/table-game/me/questions/${id}`, token),
+  tableGameGroupsToday: (token: string) => get<TableGameGroup[]>('/table-game/groups/today', token),
+  createTableGameGroup: (token: string, tableLabel: string, name: string) =>
+    send<TableGameGroup>('POST', '/table-game/groups', token, { tableLabel, name }),
+  scanIntoTableGameGroup: (token: string, groupId: string, code: string) =>
+    send<TableGameScanResult>('POST', `/table-game/groups/${groupId}/scan`, token, { code }),
+
   stampCard: (token: string) => get<StampCardSettings>('/restaurants/me/stamp-card', token),
   updateStampCard: (token: string, payload: StampCardSettings) =>
     send<StampCardSettings>('PUT', '/restaurants/me/stamp-card', token, payload),

@@ -14,6 +14,7 @@ import {
   BarChart3,
   Inbox,
   Settings,
+  Dices,
 } from 'lucide-react-native';
 
 export type ScreenKey =
@@ -24,6 +25,7 @@ export type ScreenKey =
   | 'chefManagement'
   | 'chefTable'
   | 'reviews'
+  | 'tableGame'
   | 'reservations'
   | 'analytics'
   | 'promotions'
@@ -51,6 +53,7 @@ export const navItems: NavItem[] = [
   { key: 'chefManagement', labelEn: 'Chef Management', icon: ChefHat },
   { key: 'chefTable', labelEn: 'Chef Table & Events', icon: CalendarClock, managerOrOwnerOnly: true },
   { key: 'reviews', labelEn: 'Customer Reviews', icon: Star },
+  { key: 'tableGame', labelEn: 'Table Game', icon: Dices },
   { key: 'reservations', labelEn: 'Reservations', icon: CalendarCheck, managerOrOwnerOnly: true },
   { key: 'analytics', labelEn: 'Deep Analytics', icon: BarChart3, managerOrOwnerOnly: true },
   { key: 'announcements', labelEn: 'Inbox', icon: Inbox },
@@ -69,6 +72,7 @@ export const FLAGGABLE_KEYS: ScreenKey[] = [
   'chefManagement',
   'chefTable',
   'reviews',
+  'tableGame',
   'reservations',
   'analytics',
   'announcements',

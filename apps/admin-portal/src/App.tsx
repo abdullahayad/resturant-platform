@@ -20,6 +20,7 @@ import { PublishReviewPage } from '@/pages/PublishReviewPage'
 import { ContentModerationPage } from '@/pages/ContentModerationPage'
 import { FeatureFlagsPage } from '@/pages/FeatureFlagsPage'
 import { AppUpdatesPage } from '@/pages/AppUpdatesPage'
+import { GameQuestionsPage } from '@/pages/GameQuestionsPage'
 import { CustomersPage } from '@/pages/CustomersPage'
 import { CustomerReportsPage } from '@/pages/CustomerReportsPage'
 import { CustomerSupportPage } from '@/pages/CustomerSupportPage'
@@ -54,6 +55,7 @@ function App() {
           <Route path="reviews" element={<ReviewsPage />} />
           <Route path="content-moderation" element={<ContentModerationPage />} />
           <Route path="promotions" element={<PromotionsPage />} />
+          <Route path="game-questions" element={<GameQuestionsPage />} />
           <Route path="advertising" element={<AdvertisingPage />} />
           <Route path="loyalty" element={<LoyaltyPage />} />
           <Route path="event-bookings" element={<EventBookingsPage />} />

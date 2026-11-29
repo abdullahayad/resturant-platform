@@ -575,6 +575,20 @@ export interface InfoOverdueItem {
   days: number
 }
 
+// Game Questions page: restaurants' own table-game questions to approve.
+export type GameQuestionStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export interface TableGameQuestionItem {
+  id: string
+  text: string
+  choices: string[]
+  correctIndex: number
+  status: GameQuestionStatus
+  rejectionReason: string | null
+  createdAt: string
+  restaurant: { id: string; nameEn: string; nameAr: string; codeNumber: string }
+}
+
 // App Updates page: the lowest app version allowed, per app.
 export interface AppUpdateRule {
   minVersion: string | null
@@ -997,6 +1011,9 @@ export const api = {
   homeBanners: () => get<HomeBanner[]>('/home/banners/admin'),
   ramadanSettings: () => get<RamadanSettings>('/home/ramadan/admin'),
   infoOverdue: () => get<InfoOverdueItem[]>('/info-check/admin'),
+  tableGameQuestions: (status: GameQuestionStatus) => get<TableGameQuestionItem[]>(`/table-game/admin/questions?status=${status}`),
+  reviewTableGameQuestion: (id: string, approve: boolean, reason?: string) =>
+    send<unknown>('POST', `/table-game/admin/questions/${id}/review`, { approve, reason }),
   appVersionSettings: () => get<AppVersionSettings>('/app-version/admin'),
   updateAppVersionSettings: (payload: AppVersionSettings) => send<AppVersionSettings>('PUT', '/app-version/admin', payload),
   updateRamadanSettings: (payload: RamadanSettings) => send<RamadanSettings>('PUT', '/home/ramadan/admin', payload),

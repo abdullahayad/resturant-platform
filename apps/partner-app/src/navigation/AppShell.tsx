@@ -32,6 +32,7 @@ const DeepAnalyticsScreen = lazy(() => import('../screens/DeepAnalyticsScreen').
 const PromotionsScreen = lazy(() => import('../screens/PromotionsScreen').then((m) => ({ default: m.PromotionsScreen })));
 const AdvertisingScreen = lazy(() => import('../screens/AdvertisingScreen').then((m) => ({ default: m.AdvertisingScreen })));
 const AnnouncementsScreen = lazy(() => import('../screens/AnnouncementsScreen').then((m) => ({ default: m.AnnouncementsScreen })));
+const TableGameScreen = lazy(() => import('../screens/TableGameScreen').then((m) => ({ default: m.TableGameScreen })));
 const SettingsStaffScreen = lazy(() => import('../screens/SettingsStaffScreen').then((m) => ({ default: m.SettingsStaffScreen })));
 
 const screens: Record<ScreenKey, React.ComponentType> = {
@@ -42,6 +43,7 @@ const screens: Record<ScreenKey, React.ComponentType> = {
   chefManagement: ChefManagementScreen,
   chefTable: ChefTableEventsScreen,
   reviews: CustomerReviewsScreen,
+  tableGame: TableGameScreen,
   reservations: ReservationsScreen,
   analytics: DeepAnalyticsScreen,
   promotions: PromotionsScreen,

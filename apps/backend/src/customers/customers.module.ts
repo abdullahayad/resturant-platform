@@ -61,5 +61,6 @@ import { WhatsAppSenderService } from './whatsapp-sender.service';
     CustomerAuthGuard,
     WhatsAppSenderService,
   ],
+  exports: [CustomersService],
 })
 export class CustomersModule {}

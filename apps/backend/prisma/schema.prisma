@@ -553,6 +553,9 @@ model Restaurant {
   reportsMade            Report[]
   stampCard              StampCard?
   stampRewards           StampReward[]
+  tableGame              TableGameSettings?
+  tableGameQuestions     TableGameQuestion[]
+  tableGameGroups        TableGameGroup[]
 
   @@index([status])
   @@index([publishStatus])
@@ -1381,6 +1384,7 @@ model Customer {
   campaignDeliveries CustomerCampaignDelivery[]
   reportsAgainst     Report[]                   @relation("ReportAgainstCustomer")
   stampRewards       StampReward[]
+  tableGamePlays     TableGamePlayer[]
 
   @@index([phoneHash])
   @@map("customers")
@@ -1713,4 +1717,100 @@ model StampReward {
   @@index([restaurantId, customerId, createdAt])
   @@index([customerId, createdAt])
   @@map("stamp_rewards")
+}
+
+// ---- Table game (restaurant side) ----------------------------------------
+// The partner app sets the game up: on/off, the one prize per game and how
+// many a day, the "game facts" the place questions are built from, which
+// ready-made phase 3 questions to use, and the restaurant's own questions
+// (shown only after admin approval). The customer game reads all of this
+// when a game starts, so questions always use current menu/offer data.
+enum TableGamePrizeType {
+  FREE_ITEM
+  PERCENT_OFF
+}
+
+model TableGameSettings {
+  restaurantId      String             @id
+  isActive          Boolean            @default(false)
+  prizeType         TableGamePrizeType @default(FREE_ITEM)
+  prizeItemEn       String             @default("")
+  prizeItemAr       String             @default("")
+  prizePercent      Int?
+  prizesPerDay      Int                @default(3)
+  championPerkEn    String             @default("")
+  championPerkAr    String             @default("")
+  // Ready-made phase 3 questions the restaurant picked (keys from
+  // src/table-game/table-game-templates.ts).
+  selectedTemplates String[]           @default([])
+  // Game facts for the place questions.
+  floors            Int?
+  tables            Int?
+  yearOpened        Int?
+  chairColour       String? // colour key, see TABLE_GAME_COLOURS
+  staffColour       String?
+  signatureDishId   String?
+  updatedAt         DateTime           @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@map("table_game_settings")
+}
+
+enum TableGameQuestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// A question the restaurant wrote itself: 2-4 answers, one right.
+model TableGameQuestion {
+  id              String                  @id @default(uuid())
+  restaurantId    String
+  text            String
+  choices         String[]
+  correctIndex    Int
+  isActive        Boolean                 @default(true)
+  status          TableGameQuestionStatus @default(PENDING)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+  @@index([status, createdAt])
+  @@map("table_game_questions")
+}
+
+// Group Scan: the waiter picks the table, types the group name and scans
+// each player's visit code (which also records their visit).
+model TableGameGroup {
+  id               String   @id @default(uuid())
+  restaurantId     String
+  tableLabel       String
+  name             String
+  gameDate         String // Baghdad calendar day, "YYYY-MM-DD"
+  createdByStaffId String?
+  createdAt        DateTime @default(now())
+
+  restaurant Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  players    TableGamePlayer[]
+
+  @@index([restaurantId, gameDate])
+  @@map("table_game_groups")
+}
+
+model TableGamePlayer {
+  groupId    String
+  customerId String
+  createdAt  DateTime @default(now())
+
+  group    TableGameGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  customer Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, customerId])
+  @@index([customerId])
+  @@map("table_game_players")
 }
