@@ -1111,8 +1111,8 @@ export const api = {
   updateStampCard: (token: string, payload: StampCardSettings) =>
     send<StampCardSettings>('PUT', '/restaurants/me/stamp-card', token, payload),
 
-  updateReservationStatus: (token: string, id: string, status: ReservationStatus) =>
-    send<ReservationItem>('PATCH', `/restaurants/me/reservations/${id}`, token, { status }),
+  updateReservationStatus: (token: string, id: string, status: ReservationStatus, note?: string) =>
+    send<ReservationItem>('PATCH', `/restaurants/me/reservations/${id}`, token, { status, ...(note ? { note } : {}) }),
 
   staff: (token: string) => get<StaffMember[]>('/restaurants/me/staff', token),
   inviteStaff: (token: string, payload: InviteStaffPayload) =>

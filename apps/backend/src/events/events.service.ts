@@ -593,9 +593,10 @@ export class EventsService {
         throw new BadRequestException("A booking can't be marked as a no-show before its day");
       }
     }
+    const note = dto.status === 'CANCELLED' ? dto.note?.trim() || null : null;
     const updated = await this.prisma.db.chefTableBooking.update({
       where: { id },
-      data: { status: dto.status },
+      data: { status: dto.status, ...(note ? { restaurantNote: note } : {}) },
       select: reservationSelect,
     });
     this.loyalty.maybeAutoIssue(booking.guestPhoneNormalized).catch(() => {});
@@ -615,6 +616,7 @@ export class EventsService {
           eventTitleEn: booking.event.titleEn,
           eventTitleAr: booking.event.titleAr,
           restaurant: booking.restaurant,
+          note,
         })
         .catch(() => {});
     }

@@ -374,6 +374,26 @@ describe('EventsService', () => {
       });
     });
 
+    it('saves the cancel reason on the booking and sends it to the guest', async () => {
+      prisma.db.chefTableBooking.findUnique.mockResolvedValueOnce({
+        id: 'b1',
+        restaurantId,
+        status: 'CONFIRMED',
+        reservationDate: new Date(),
+        guestPhoneNormalized: '07701234567',
+        guestName: 'Ali',
+        event: { titleEn: 'E', titleAr: 'E' },
+        restaurant: { nameEn: 'R', nameAr: 'R' },
+      });
+      prisma.db.chefTableBooking.update.mockResolvedValueOnce({ id: 'b1', status: 'CANCELLED' });
+      await service.updateReservationStatus(restaurantId, 'b1', { status: 'CANCELLED', note: ' Fully booked, sorry ' }, user);
+      expect(prisma.db.chefTableBooking.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'CANCELLED', restaurantNote: 'Fully booked, sorry' } }),
+      );
+      const notifications = (service as unknown as { customerNotifications: { bookingStatusChanged: jest.Mock } }).customerNotifications;
+      expect(notifications.bookingStatusChanged).toHaveBeenCalledWith(expect.objectContaining({ note: 'Fully booked, sorry' }));
+    });
+
     it("shows staff each guest's recent no-shows", async () => {
       prisma.db.chefTableBooking.findMany.mockResolvedValueOnce([{ id: 'b1', guestPhone: '0770' }]);
       prisma.db.chefTableBooking.groupBy.mockResolvedValueOnce([

@@ -22,6 +22,8 @@ export class CustomerNotificationsService {
     eventTitleEn: string;
     eventTitleAr: string;
     restaurant: Named;
+    // The restaurant's reason, when it cancelled.
+    note?: string | null;
   }) {
     if (booking.status !== 'CONFIRMED' && booking.status !== 'CANCELLED') return;
     const customer = await this.prisma.db.customer.findUnique({
@@ -35,8 +37,8 @@ export class CustomerNotificationsService {
       {
         titleEn: confirmed ? 'Booking confirmed ✅' : 'Booking cancelled',
         titleAr: confirmed ? 'تم تأكيد حجزك ✅' : 'انلغى حجزك',
-        bodyEn: `${booking.eventTitleEn} · ${booking.restaurant.nameEn}`,
-        bodyAr: `${booking.eventTitleAr} · ${booking.restaurant.nameAr}`,
+        bodyEn: `${booking.eventTitleEn} · ${booking.restaurant.nameEn}${booking.note ? `: ${booking.note}` : ''}`,
+        bodyAr: `${booking.eventTitleAr} · ${booking.restaurant.nameAr}${booking.note ? `: ${booking.note}` : ''}`,
       },
       { screen: 'bookings' },
     );

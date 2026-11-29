@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, Pressable, Linking } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View, Pressable, Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Users, Phone, CalendarDays, Check, X, ChevronLeft, ChevronRight, CalendarCheck2, UserX, TriangleAlert, MessageCircle } from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeContext';
@@ -132,14 +132,27 @@ export function ReservationsScreen() {
 
   useEffect(loadAll, [loadAll]);
 
-  const setReservationStatus = async (id: string, status: ReservationStatus) => {
+  const setReservationStatus = async (id: string, status: ReservationStatus, note?: string) => {
     setBusyId(id);
     try {
-      const updated = await api.updateReservationStatus(token, id, status);
+      const updated = await api.updateReservationStatus(token, id, status, note);
       setReservations((prev) => prev.map((r) => (r.id === id ? { ...r, ...updated } : r)));
+      setCancellingId(null);
     } finally {
       setBusyId(null);
     }
+  };
+
+  // Cancelling one booking: the guest is told why.
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelNote, setCancelNote] = useState('');
+  const [cancelError, setCancelError] = useState(false);
+  const confirmCancel = (id: string) => {
+    if (!cancelNote.trim()) {
+      setCancelError(true);
+      return;
+    }
+    void setReservationStatus(id, 'CANCELLED', cancelNote.trim());
   };
 
   const pendingCount = reservations.filter((r) => r.status === 'PENDING').length;
@@ -388,12 +401,46 @@ export function ReservationsScreen() {
                 )}
                 <Pressable
                   disabled={busyId === r.id}
-                  onPress={() => setReservationStatus(r.id, 'CANCELLED')}
+                  onPress={() => {
+                    setCancelNote('');
+                    setCancelError(false);
+                    setCancellingId(cancellingId === r.id ? null : r.id);
+                  }}
                   style={[styles.actionButton, styles.cancelButton]}
                 >
                   <X size={14} color={colors.destructive} />
                   <Text style={styles.cancelButtonText}>{t('cancel')}</Text>
                 </Pressable>
+              </View>
+            )}
+            {cancellingId === r.id && (
+              <View style={styles.cancelBox}>
+                <Text style={styles.cancelBoxTitle}>{t('cancelBooking.title')}</Text>
+                <TextInput
+                  value={cancelNote}
+                  onChangeText={(v) => {
+                    setCancelNote(v);
+                    setCancelError(false);
+                  }}
+                  placeholder={t('cancelBooking.placeholder')}
+                  placeholderTextColor={colors.mutedForeground}
+                  multiline
+                  maxLength={300}
+                  style={styles.cancelInput}
+                />
+                {cancelError && <Text style={styles.cancelBoxError}>{t('cancelBooking.needed')}</Text>}
+                <View style={styles.actionsRow}>
+                  <Pressable
+                    disabled={busyId === r.id}
+                    onPress={() => confirmCancel(r.id)}
+                    style={[styles.actionButton, styles.cancelConfirmButton]}
+                  >
+                    <Text style={styles.cancelConfirmText}>{t('cancelBooking.confirm')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setCancellingId(null)} style={[styles.actionButton, styles.keepButton]}>
+                    <Text style={styles.keepButtonText}>{t('cancelBooking.keep')}</Text>
+                  </Pressable>
+                </View>
               </View>
             )}
           </View>
@@ -560,4 +607,22 @@ const createStyles = (colors: ThemeColors, isRTL: boolean) => StyleSheet.create(
   cancelButtonText: { color: colors.destructive, fontSize: 13, fontWeight: '600' },
   completeButton: { borderColor: colors.primaryTint30, backgroundColor: colors.primaryTint15 },
   completeButtonText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
+  cancelBox: { gap: 8, marginTop: 6, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.destructive, backgroundColor: colors.destructiveTint15 },
+  cancelBoxTitle: { fontSize: 13, fontWeight: '700', color: colors.foreground },
+  cancelInput: {
+    minHeight: 60,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    color: colors.foreground,
+    padding: 10,
+    fontSize: 13.5,
+    textAlignVertical: 'top',
+  },
+  cancelBoxError: { fontSize: 12.5, color: colors.destructive, fontWeight: '600' },
+  cancelConfirmButton: { backgroundColor: colors.destructive, borderColor: colors.destructive },
+  cancelConfirmText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  keepButton: { borderColor: colors.border },
+  keepButtonText: { color: colors.foreground, fontSize: 13, fontWeight: '600' },
 });

@@ -90,5 +90,12 @@
     "deleteTitle": "Delete this event?",
     "confirmHide": "Hide event",
     "confirmDelete": "Delete event"
+  },
+  "cancelBooking": {
+    "title": "Tell the guest why you are cancelling",
+    "placeholder": "e.g. Sorry, we're fully booked that night",
+    "needed": "Write a short reason - the guest gets it with the notification.",
+    "confirm": "Cancel booking",
+    "keep": "Keep it"
   }
 }

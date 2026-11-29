@@ -40,4 +40,11 @@ const STATUSES = ['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'] a
 export class UpdateReservationStatusDto {
   @IsIn(STATUSES)
   status: (typeof STATUSES)[number];
+
+  // Why the restaurant cancelled this booking - shown to the guest. The
+  // partner app asks for it; optional here so older app versions still work.
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  note?: string;
 }
