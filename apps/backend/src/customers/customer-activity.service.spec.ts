@@ -123,4 +123,17 @@ describe('CustomerActivityService', () => {
     prisma.db.chefTableBooking.findUnique.mockResolvedValueOnce(booking({ status: 'CANCELLED', event: { titleEn: 'B', capacity: null } }));
     await expect(service.updateBooking('cust-1', 'b1', { notes: 'x' }, now)).rejects.toThrow(BadRequestException);
   });
+  it('tells the restaurant when only the note changes', async () => {
+    prisma.db.chefTableBooking.findUnique.mockResolvedValueOnce(
+      booking({ notes: null, eventId: 'e1', event: { titleEn: 'Buffet', capacity: null } }),
+    );
+    prisma.db.chefTableBooking.update.mockResolvedValueOnce({ id: 'b1', partySize: 2, notes: 'A high chair please', status: 'PENDING' });
+    await service.updateBooking('cust-1', 'b1', { notes: 'A high chair please' }, now);
+    expect(push.sendToRestaurants).toHaveBeenCalledWith(
+      ['rest-1'],
+      'Reservation changed',
+      'Ali · 2 guests · Buffet · Note: A high chair please',
+      { screen: 'reservations' },
+    );
+  });
 });

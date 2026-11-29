@@ -184,6 +184,7 @@ export class CustomerActivityService {
         guestPhoneNormalized: true,
         guestName: true,
         partySize: true,
+        notes: true,
         status: true,
         reservationDate: true,
         restaurantId: true,
@@ -227,12 +228,21 @@ export class CustomerActivityService {
       },
       select: { id: true, partySize: true, notes: true, status: true },
     });
-    if (booking.restaurant.notifyNewBooking && partySize !== booking.partySize) {
+    // The restaurant hears about a new number of guests or a new note.
+    const guestsChanged = partySize !== booking.partySize;
+    const noteChanged = (updated.notes ?? '') !== (booking.notes ?? '');
+    if (booking.restaurant.notifyNewBooking && (guestsChanged || noteChanged)) {
+      const parts = [
+        booking.guestName,
+        guestsChanged ? `now ${partySize} guests` : `${partySize} guests`,
+        booking.event.titleEn,
+        ...(noteChanged ? [updated.notes ? `Note: ${updated.notes}` : 'Note removed'] : []),
+      ];
       this.push
         .sendToRestaurants(
           [booking.restaurantId],
           'Reservation changed',
-          `${booking.guestName} · now ${partySize} guests · ${booking.event.titleEn}`,
+          parts.join(' · '),
           { screen: 'reservations' },
         )
         .catch(() => {});
