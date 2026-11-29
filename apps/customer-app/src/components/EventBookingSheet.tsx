@@ -125,7 +125,10 @@ export function EventBookingSheet({ event, onClose }: { event: EventItem; onClos
               </Pressable>
             </View>
           ) : (
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
+            <>
+              {/* The fields scroll; the total and the Book button stay pinned
+                  below them, so nobody has to scroll down to find it. */}
+              <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
               <AppText weight="semibold" style={styles.label}>
                 {t('booking.guests')}
               </AppText>
@@ -186,6 +189,8 @@ export function EventBookingSheet({ event, onClose }: { event: EventItem; onClos
                 placeholderTextColor={colors.mutedIcon}
               />
 
+              </ScrollView>
+              <View style={styles.footer}>
               {event.price != null && (
                 <AppText style={styles.payNote}>
                   {t('booking.total', { price: formatIqd(event.price * Math.min(party, maxParty)) })}
@@ -207,7 +212,8 @@ export function EventBookingSheet({ event, onClose }: { event: EventItem; onClos
                   </AppText>
                 )}
               </Pressable>
-            </ScrollView>
+              </View>
+            </>
           )}
         </View>
       </KeyboardAvoidingView>
@@ -228,7 +234,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   title: { fontSize: 19, flex: 1 },
   sub: { fontSize: 13.5, color: colors.muted, marginTop: 2 },
-  form: { paddingTop: 12, gap: 6 },
+  scroll: { flexShrink: 1 },
+  form: { paddingTop: 12, paddingBottom: 4, gap: 6 },
+  footer: { paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border, marginTop: 6 },
   label: { fontSize: 13.5, marginTop: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepButton: {

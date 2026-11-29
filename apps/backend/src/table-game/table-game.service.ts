@@ -329,6 +329,35 @@ export class TableGameService {
     };
   }
 
+  // ---- partner dashboard: Table Game stats ---------------------------------
+
+  // Games = groups with at least one scanned player.
+  async stats(restaurantId: string, now = new Date()) {
+    const today = baghdadClock(now).date;
+    const weekAgo = baghdadClock(new Date(now.getTime() - 6 * 86_400_000)).date;
+    const groups = await this.prisma.db.tableGameGroup.findMany({
+      where: { restaurantId, players: { some: {} } },
+      select: { gameDate: true, tableLabel: true, players: { select: { customerId: true } } },
+    });
+    const players = groups.flatMap((g) => g.players.map((p) => p.customerId));
+    const tableCounts = new Map<string, number>();
+    for (const g of groups) tableCounts.set(g.tableLabel, (tableCounts.get(g.tableLabel) ?? 0) + 1);
+    const top = [...tableCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const gamesPerGuest = new Map<string, number>();
+    for (const id of players) gamesPerGuest.set(id, (gamesPerGuest.get(id) ?? 0) + 1);
+    return {
+      gamesToday: groups.filter((g) => g.gameDate === today).length,
+      gamesLast7Days: groups.filter((g) => g.gameDate >= weekAgo).length,
+      gamesTotal: groups.length,
+      players: players.length,
+      guests: gamesPerGuest.size,
+      // Guests who played here more than once.
+      playedAgain: [...gamesPerGuest.values()].filter((n) => n > 1).length,
+      averageGroupSize: groups.length ? Math.round((players.length / groups.length) * 10) / 10 : 0,
+      topTable: top ? { label: top[0], games: top[1] } : null,
+    };
+  }
+
   // ---- the game itself (read by the customer game) ------------------------
 
   // Phase 3: the restaurant's chosen templates (those that can be built

@@ -7,6 +7,12 @@ import type { ThemeColors } from '../theme/colors';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { NavItem, ScreenKey } from '../lib/nav';
 
+// The section colour as a see-through tile behind its icon.
+function tint(hex: string, alpha: number): string {
+  const a = Math.round(alpha * 255).toString(16).padStart(2, '0');
+  return `${hex}${a}`;
+}
+
 interface BottomTabBarProps {
   items: NavItem[];
   active: ScreenKey;
@@ -41,8 +47,14 @@ export function BottomTabBar({ items, active, badges, onSelect }: BottomTabBarPr
               accessibilityLabel={badgeCount > 0 ? `${t(`items.${item.key}`)}, ${badgeCount} pending` : t(`items.${item.key}`)}
               accessibilityState={{ selected: isActive }}
             >
-              <View style={styles.iconWrap}>
-                <item.icon size={22} color={isActive ? colors.primary : colors.mutedForeground} />
+              <View
+                style={[
+                  styles.iconWrap,
+                  { backgroundColor: tint(item.color, isActive ? 0.3 : 0.14) },
+                  isActive && { borderColor: item.color },
+                ]}
+              >
+                <item.icon size={20} color={item.color} />
                 {badgeCount > 0 && (
                   <View style={styles.badge}>
                     <Text style={styles.badgeText}>{badgeCount > 9 ? '9+' : badgeCount}</Text>
@@ -74,7 +86,16 @@ const createStyles = (colors: ThemeColors, isRTL: boolean) => StyleSheet.create(
   },
   content: { paddingHorizontal: 8, gap: 4 },
   tab: { width: 84, alignItems: 'center', gap: 3, paddingVertical: 4 },
-  iconWrap: { position: 'relative' },
+  iconWrap: {
+    position: 'relative',
+    width: 38,
+    height: 34,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     position: 'absolute',
     top: -4,

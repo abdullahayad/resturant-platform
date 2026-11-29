@@ -100,5 +100,17 @@
     "needText": "Write the question and at least 2 answers.",
     "failed": "Could not save. Try again.",
     "noOwn": "No questions of your own yet."
+  },
+  "stats": {
+    "title": "Table Game",
+    "subtitle": "Games played at your tables (each game = a group with scanned players).",
+    "today": "Games today",
+    "last7": "Last 7 days",
+    "total": "Total games",
+    "players": "Players",
+    "guests": "Different guests",
+    "playedAgain": "Played again",
+    "groupSize": "Avg. group size",
+    "topTable": "Busiest table"
   }
 }

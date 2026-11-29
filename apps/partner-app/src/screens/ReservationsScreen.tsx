@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, Pressable, Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Users, Phone, CalendarDays, Check, X, ChevronLeft, ChevronRight, CalendarCheck2, UserX, TriangleAlert } from 'lucide-react-native';
+import { Users, Phone, CalendarDays, Check, X, ChevronLeft, ChevronRight, CalendarCheck2, UserX, TriangleAlert, MessageCircle } from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeContext';
 import type { ThemeColors } from '../theme/colors';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -73,11 +73,45 @@ function callGuest(phone: string) {
   if (digits) Linking.openURL(`tel:${digits}`).catch(() => {});
 }
 
+// WhatsApp wants the number in international form without "+":
+// 0770 123 4567 -> 9647701234567 (Iraq), +964... / 00964... -> 964...
+export function whatsAppNumber(phone: string): string | null {
+  let d = phone.replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) d = d.slice(1);
+  else if (d.startsWith('00')) d = d.slice(2);
+  else if (d.startsWith('0')) d = `964${d.slice(1)}`;
+  else if (d.length === 10 && d.startsWith('7')) d = `964${d}`;
+  return /^\d{8,15}$/.test(d) ? d : null;
+}
+
+// Opens the guest's chat in the WhatsApp app, or wa.me (which hands over to
+// WhatsApp) when the app link can't be opened. Whether the guest uses
+// WhatsApp can't be known beforehand - WhatsApp itself says so in the chat.
+// Resolves false when neither works (no WhatsApp on this phone).
+async function openWhatsApp(phone: string): Promise<boolean> {
+  const n = whatsAppNumber(phone);
+  if (!n) return false;
+  try {
+    await Linking.openURL(`whatsapp://send?phone=${n}`);
+    return true;
+  } catch {
+    try {
+      await Linking.openURL(`https://wa.me/${n}`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 export function ReservationsScreen() {
   const { token } = useAuth();
   const { colors } = useTheme();
   const { isRTL } = useLanguage();
   const { t } = useTranslation('chefTable');
+  // Tapping a guest's number shows Call / WhatsApp under it.
+  const [contactId, setContactId] = useState<string | null>(null);
+  const [noWhatsAppId, setNoWhatsAppId] = useState<string | null>(null);
   const styles = useMemo(() => createStyles(colors, isRTL), [colors, isRTL]);
   const [reservations, setReservations] = useState<ReservationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -271,10 +305,39 @@ export function ReservationsScreen() {
               <CalendarDays size={14} color={colors.mutedForeground} />
               <Text style={styles.metaText}>{r.event.titleEn} — {formatReservationDate(r.reservationDate)}</Text>
             </View>
-            <Pressable style={styles.metaRow} onPress={() => callGuest(r.guestPhone)}>
+            <Pressable
+              style={styles.metaRow}
+              onPress={() => {
+                setNoWhatsAppId(null);
+                setContactId(contactId === r.id ? null : r.id);
+              }}
+            >
               <Phone size={14} color={colors.mutedForeground} />
               <Text style={[styles.metaText, styles.phoneText]}>{r.guestPhone}</Text>
             </Pressable>
+            {contactId === r.id && (
+              <View style={styles.contactBox}>
+                {noWhatsAppId === r.id && <Text style={styles.contactNote}>{t('contact.noWhatsApp')}</Text>}
+                <View style={styles.contactRow}>
+                  <Pressable style={[styles.contactButton, styles.callButton]} onPress={() => callGuest(r.guestPhone)}>
+                    <Phone size={15} color={colors.primary} />
+                    <Text style={styles.callButtonText}>{t('contact.call')}</Text>
+                  </Pressable>
+                  {noWhatsAppId !== r.id && (
+                    <Pressable
+                      style={[styles.contactButton, styles.whatsAppButton]}
+                      onPress={async () => {
+                        if (!(await openWhatsApp(r.guestPhone))) setNoWhatsAppId(r.id);
+                      }}
+                    >
+                      <MessageCircle size={15} color="#1FA855" />
+                      <Text style={styles.whatsAppButtonText}>{t('contact.whatsApp')}</Text>
+                    </Pressable>
+                  )}
+                </View>
+                {noWhatsAppId !== r.id && <Text style={styles.contactHint}>{t('contact.hint')}</Text>}
+              </View>
+            )}
 
             {r.guestTier && (
               <View style={styles.badgeTier}>
@@ -409,7 +472,7 @@ const createStyles = (colors: ThemeColors, isRTL: boolean) => StyleSheet.create(
   partySize: { color: colors.mutedForeground, fontSize: 12, marginTop: 1 },
 
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { color: colors.mutedForeground, fontSize: 12.5 },
+  metaText: { color: colors.mutedForeground, fontSize: 12.5, flexShrink: 1 },
   notes: { color: colors.mutedForeground, fontSize: 12, fontStyle: 'italic' },
 
   badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
@@ -425,6 +488,15 @@ const createStyles = (colors: ThemeColors, isRTL: boolean) => StyleSheet.create(
   badgeCancelledText: { color: colors.destructive, fontSize: 12, fontWeight: '600' },
 
   phoneText: { textDecorationLine: 'underline' },
+  contactBox: { gap: 6, marginStart: 20 },
+  contactRow: { flexDirection: 'row', gap: 8 },
+  contactButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 8, borderWidth: 1, paddingVertical: 9 },
+  callButton: { borderColor: colors.primaryTint30, backgroundColor: colors.primaryTint15 },
+  callButtonText: { color: colors.primary, fontSize: 13.5, fontWeight: '700' },
+  whatsAppButton: { borderColor: 'rgba(31,168,85,0.35)', backgroundColor: 'rgba(31,168,85,0.12)' },
+  whatsAppButtonText: { color: '#1FA855', fontSize: 13.5, fontWeight: '700' },
+  contactHint: { fontSize: 11.5, color: colors.mutedForeground },
+  contactNote: { fontSize: 12.5, color: colors.destructive, fontWeight: '600' },
 
   calendar: {
     borderRadius: radii.md,
@@ -469,15 +541,18 @@ const createStyles = (colors: ThemeColors, isRTL: boolean) => StyleSheet.create(
   calendarSelectedLabel: { fontSize: 13, fontWeight: '600', color: colors.primary, textAlign: 'center' },
   calendarHint: { fontSize: 13, color: colors.mutedForeground, textAlign: 'center', paddingVertical: 20 },
 
-  actionsRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  // Wraps onto a second line on narrow phones instead of running off the card.
+  actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    flexGrow: 1,
     gap: 6,
     borderRadius: 8,
     borderWidth: 1,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
   },
   confirmButton: { borderColor: colors.successTint15, backgroundColor: colors.successTint08 },
   confirmButtonText: { color: colors.success, fontSize: 13, fontWeight: '600' },

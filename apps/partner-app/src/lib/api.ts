@@ -683,6 +683,17 @@ export interface TableGameScanResult extends TableGameGroup {
   alreadyInGroup: boolean;
 }
 
+export interface TableGameStats {
+  gamesToday: number;
+  gamesLast7Days: number;
+  gamesTotal: number;
+  players: number;
+  guests: number;
+  playedAgain: number;
+  averageGroupSize: number;
+  topTable: { label: string; games: number } | null;
+}
+
 export type TableGameQuestionInput = { text: string; choices: string[]; correctIndex: number; isActive?: boolean };
 
 export interface ReservationItem {
@@ -1078,6 +1089,7 @@ export const api = {
   redeemStampReward: (token: string, customerId: string) =>
     send<StampProgress & { redeemed: true }>('POST', '/visits/reward', token, { customerId }),
   tableGame: (token: string) => get<TableGameOverview>('/table-game/me', token),
+  tableGameStats: (token: string) => get<TableGameStats>('/table-game/me/stats', token),
   updateTableGameSettings: (token: string, payload: TableGameSettings) =>
     send<TableGameSettings>('PUT', '/table-game/me/settings', token, payload),
   setTableGameTemplates: (token: string, keys: string[]) => send<unknown>('PUT', '/table-game/me/templates', token, { keys }),

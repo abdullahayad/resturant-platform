@@ -9,7 +9,7 @@ import { useTheme } from '../theme/ThemeContext';
 import type { ThemeColors } from '../theme/colors';
 import { FormField } from '../components/FormField';
 import { DateField } from '../components/DateField';
-import { TimeField } from '../components/TimeField';
+import { TimeField, formatTime12 } from '../components/TimeField';
 import { ChipSelect } from '../components/ChipSelect';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
@@ -22,17 +22,17 @@ import { radii, cardShadow } from '../theme/tokens';
 
 const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
-function formatSchedule(event: RestaurantEventItem, t: TFunction): string {
+function formatSchedule(event: RestaurantEventItem, t: TFunction, ar: boolean): string {
   if (event.isRecurring) {
     const day = (event.recurringDaysOfWeek ?? [])
       .map((d) => t(`common:days.${DAY_KEYS[d]}`))
       .join(', ');
-    return t('every', { day, time: event.recurringTime });
+    return t('every', { day, time: event.recurringTime ? formatTime12(event.recurringTime, ar) : '' });
   }
   if (!event.eventDate) return t('dateNotSet');
   const d = new Date(event.eventDate);
   return d.toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) +
-    ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    ' · ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
 const emptyForm = {
@@ -54,7 +54,7 @@ export function ChefTableEventsScreen() {
   const { token } = useAuth();
   const { colors } = useTheme();
   const { language } = useLanguage();
-  const { t } = useTranslation('chefTable');
+  const { t, i18n } = useTranslation('chefTable');
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [eventTypes, setEventTypes] = useState<EventTypeItem[]>([]);
   const [events, setEvents] = useState<RestaurantEventItem[]>([]);
@@ -233,7 +233,7 @@ export function ChefTableEventsScreen() {
                 </Text>
               </Pressable>
             </View>
-            <Text style={styles.eventSchedule}>{formatSchedule(event, t)}</Text>
+            <Text style={styles.eventSchedule}>{formatSchedule(event, t, i18n.language === 'ar')}</Text>
             {event.price && <Text style={styles.eventPrice}>{Number(event.price).toLocaleString()} IQD</Text>}
             {event.capacity != null && (
               event.bookedCount != null ? (
@@ -351,7 +351,7 @@ export function ChefTableEventsScreen() {
               label={t('timeLabel')}
               value={form.recurringTime}
               onChange={(v) => setForm((f) => ({ ...f, recurringTime: v }))}
-              placeholder="20:00"
+              placeholder="8:00 PM"
             />
           </>
         ) : (
@@ -360,7 +360,7 @@ export function ChefTableEventsScreen() {
               <DateField label={t('dateLabel')} value={form.eventDate} onChange={(v) => setForm((f) => ({ ...f, eventDate: v }))} placeholder="2026-08-28" />
             </View>
             <View style={styles.flex1}>
-              <TimeField label={t('timeLabel')} value={form.eventTime} onChange={(v) => setForm((f) => ({ ...f, eventTime: v }))} placeholder="20:00" />
+              <TimeField label={t('timeLabel')} value={form.eventTime} onChange={(v) => setForm((f) => ({ ...f, eventTime: v }))} placeholder="8:00 PM" />
             </View>
           </View>
         )}

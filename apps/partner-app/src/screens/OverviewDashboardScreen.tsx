@@ -5,6 +5,7 @@ import { Star, CalendarClock, Megaphone, type LucideIcon } from 'lucide-react-na
 import { useTheme } from '../theme/ThemeContext';
 import type { ThemeColors } from '../theme/colors';
 import { StatCard } from '../components/StatCard';
+import { TableGameStatsCard } from '../components/TableGameStatsCard';
 import { LoadingState } from '../components/LoadingState';
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../lib/AuthContext';
@@ -51,7 +52,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
 }
 
 export function OverviewDashboardScreen() {
-  const { token, staff } = useAuth();
+  const { token, staff, enabledKeys } = useAuth();
   const { colors } = useTheme();
   const { t } = useTranslation('dashboard');
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -120,6 +121,9 @@ export function OverviewDashboardScreen() {
               }
             />
           </View>
+
+          {/* Its own card, only when the Table Game is switched on here. */}
+          {enabledKeys.includes('tableGame') && <TableGameStatsCard />}
 
           <Text style={styles.sectionHeading}>{t('activityHeading')}</Text>
           <View style={styles.activityCard}>

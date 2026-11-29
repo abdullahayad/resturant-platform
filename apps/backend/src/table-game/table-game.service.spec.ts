@@ -16,7 +16,7 @@ describe('TableGameService', () => {
         create: jest.fn((a) => a.data),
         update: jest.fn((a) => a.data),
       },
-      tableGameGroup: { findFirst: jest.fn(), create: jest.fn((a) => a.data), findUniqueOrThrow: jest.fn() },
+      tableGameGroup: { findFirst: jest.fn(), create: jest.fn((a) => a.data), findUniqueOrThrow: jest.fn(), findMany: jest.fn() },
       tableGamePlayer: { count: jest.fn(), create: jest.fn() },
       dish: { findFirst: jest.fn() },
     },
@@ -120,6 +120,25 @@ describe('TableGameService', () => {
     await expect(service.scanIntoGroup(partner, 'g1', 'code')).resolves.toMatchObject({
       players: [{ customerId: 'c1', name: 'Ali' }],
       alreadyInGroup: false,
+    });
+  });
+
+  it('counts games, guests and repeat players for the dashboard', async () => {
+    const now = new Date('2026-11-29T12:00:00Z');
+    prisma.db.tableGameGroup.findMany.mockResolvedValueOnce([
+      { gameDate: '2026-11-29', tableLabel: '4', players: [{ customerId: 'a' }, { customerId: 'b' }, { customerId: 'c' }] },
+      { gameDate: '2026-11-25', tableLabel: '4', players: [{ customerId: 'a' }] },
+      { gameDate: '2026-11-01', tableLabel: '7', players: [{ customerId: 'd' }, { customerId: 'e' }] },
+    ]);
+    await expect(service.stats('r1', now)).resolves.toEqual({
+      gamesToday: 1,
+      gamesLast7Days: 2,
+      gamesTotal: 3,
+      players: 6,
+      guests: 5,
+      playedAgain: 1,
+      averageGroupSize: 2,
+      topTable: { label: '4', games: 2 },
     });
   });
 });

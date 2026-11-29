@@ -72,5 +72,11 @@
   "noShowWarning_two": "لم يحضر مرتين مؤخراً",
   "noShowWarning_few": "لم يحضر {{count}} مرات مؤخراً",
   "noShowWarning_many": "لم يحضر {{count}} مرة مؤخراً",
-  "noShowWarning_other": "لم يحضر {{count}} مرة مؤخراً"
+  "noShowWarning_other": "لم يحضر {{count}} مرة مؤخراً",
+  "contact": {
+    "call": "اتصال",
+    "whatsApp": "واتساب",
+    "hint": "إذا لم يكن لديه واتساب، سيخبرك واتساب بذلك - عندها اضغط اتصال.",
+    "noWhatsApp": "واتساب غير متوفر على هذا الهاتف. يمكنك الاتصال بدلاً من ذلك."
+  }
 }

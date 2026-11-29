@@ -29,6 +29,12 @@ export class TableGameController {
   }
 
   @UseGuards(ManagerOrOwnerGuard)
+  @Get('me/stats')
+  stats(@Req() req: PartnerReq) {
+    return this.game.stats(req.user.sub);
+  }
+
+  @UseGuards(ManagerOrOwnerGuard)
   @Put('me/settings')
   settings(@Req() req: PartnerReq, @Body() dto: TableGameSettingsDto) {
     return this.game.updateSettings(req.user.sub, dto);

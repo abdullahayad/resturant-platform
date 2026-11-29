@@ -5,6 +5,12 @@ import { useTheme } from '../theme/ThemeContext';
 import type { ThemeColors } from '../theme/colors';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getVisibleNavItems, type ScreenKey } from '../lib/nav';
+
+// The section colour as a see-through tile behind its icon.
+function tint(hex: string, alpha: number): string {
+  const a = Math.round(alpha * 255).toString(16).padStart(2, '0');
+  return `${hex}${a}`;
+}
 import { useAuth } from '../lib/AuthContext';
 import { BrandMark } from './BrandMark';
 
@@ -46,7 +52,9 @@ export function Sidebar({ active, badges, onSelect }: SidebarProps) {
             >
               {isActive && <View style={styles.activeBar} />}
               <View style={styles.navItemContent}>
-                <item.icon size={16} color={isActive ? colors.primary : colors.mutedForeground} />
+                <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: tint(item.color, isActive ? 0.3 : 0.14) }}>
+                  <item.icon size={15} color={item.color} />
+                </View>
                 <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>
                   {t(`items.${item.key}`)}
                 </Text>

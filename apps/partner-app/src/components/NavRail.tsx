@@ -39,7 +39,7 @@ export function NavRail({ active, badges, onSelect }: NavRailProps) {
               accessibilityLabel={badgeCount > 0 ? `${t(`items.${item.key}`)}, ${badgeCount} pending` : t(`items.${item.key}`)}
               accessibilityState={{ selected: isActive }}
             >
-              <item.icon size={20} color={isActive ? colors.primary : colors.mutedForeground} />
+              <item.icon size={20} color={item.color} />
               {badgeCount > 0 && (
                 <View style={styles.notifBadge}>
                   <Text style={styles.notifBadgeText}>{badgeCount > 9 ? '9+' : badgeCount}</Text>

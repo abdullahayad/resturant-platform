@@ -69,5 +69,11 @@
   },
   "markNoShow": "Didn't come",
   "noShowWarning_one": "Didn't show up once recently",
-  "noShowWarning_other": "Didn't show up {{count}} times recently"
+  "noShowWarning_other": "Didn't show up {{count}} times recently",
+  "contact": {
+    "call": "Call",
+    "whatsApp": "WhatsApp",
+    "hint": "If they don't use WhatsApp, WhatsApp will tell you - then tap Call.",
+    "noWhatsApp": "WhatsApp isn't available on this phone. You can call instead."
+  }
 }
