@@ -18,13 +18,15 @@ type Step =
 // Group Scan: the waiter picks the table and the group name, then scans
 // every player's "My visit code". Each scan records the visit too. Uses
 // expo-camera, which is already in the app (Scan Visit), so no new build.
-export function GroupScanModal({ onClose }: { onClose: (changed: boolean) => void }) {
+// Opened with a group (tapped in Today's groups), it goes straight to the
+// camera to add more players to it.
+export function GroupScanModal({ onClose, group: existing }: { onClose: (changed: boolean) => void; group?: TableGameGroup }) {
   const { t } = useTranslation('tableGame');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { token } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
-  const [step, setStep] = useState<Step>({ kind: 'form' });
+  const [step, setStep] = useState<Step>(existing ? { kind: 'scanning', group: existing } : { kind: 'form' });
   const [table, setTable] = useState('');
   const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);

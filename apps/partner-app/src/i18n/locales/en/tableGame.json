@@ -7,6 +7,7 @@
     "start": "Start a group",
     "today": "Today's groups",
     "none": "No groups yet today.",
+    "tapToAdd": "Tap a group to add more players.",
     "players_one": "{{count}} player",
     "players_other": "{{count}} players",
     "table": "Table {{table}}",

@@ -37,6 +37,8 @@ export function TableGameScreen() {
   const [loading, setLoading] = useState(canSetUp);
   const [groups, setGroups] = useState<TableGameGroup[]>([]);
   const [scanOpen, setScanOpen] = useState(false);
+  // A group from Today's groups, reopened to add more players.
+  const [scanGroup, setScanGroup] = useState<TableGameGroup | undefined>(undefined);
 
   const load = useCallback(() => {
     if (!token) return;
@@ -72,17 +74,29 @@ export function TableGameScreen() {
         <Pressable
           style={[styles.primaryButton, data && !data.settings.isActive && styles.disabled]}
           disabled={!!data && !data.settings.isActive}
-          onPress={() => setScanOpen(true)}
+          onPress={() => {
+            setScanGroup(undefined);
+            setScanOpen(true);
+          }}
         >
           <ScanLine size={18} color={colors.primaryForeground} />
           <Text style={styles.primaryButtonText}>{t('groupScan.start')}</Text>
         </Pressable>
         <Text style={styles.label}>{t('groupScan.today')}</Text>
+        {groups.length > 0 && <Text style={styles.muted}>{t('groupScan.tapToAdd')}</Text>}
         {groups.length === 0 ? (
           <Text style={styles.muted}>{t('groupScan.none')}</Text>
         ) : (
           groups.map((g) => (
-            <View key={g.id} style={styles.groupRow}>
+            <Pressable
+              key={g.id}
+              style={styles.groupRow}
+              onPress={() => {
+                setScanGroup(g);
+                setScanOpen(true);
+              }}
+              accessibilityRole="button"
+            >
               <Users size={16} color={colors.mutedForeground} />
               <View style={styles.flex1}>
                 <Text style={styles.groupName}>
@@ -93,7 +107,8 @@ export function TableGameScreen() {
                   {g.players.length ? ` - ${g.players.map((p) => p.name ?? '—').join(', ')}` : ''}
                 </Text>
               </View>
-            </View>
+              <Plus size={18} color={colors.primary} />
+            </Pressable>
           ))
         )}
       </View>
@@ -102,6 +117,7 @@ export function TableGameScreen() {
 
       {scanOpen && (
         <GroupScanModal
+          group={scanGroup}
           onClose={(changed) => {
             setScanOpen(false);
             if (changed) load();
