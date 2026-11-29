@@ -36,6 +36,8 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../../src/components/AppText';
 import { EventBookingSheet } from '../../src/components/EventBookingSheet';
+import { ManageBookingSheet } from '../../src/components/ManageBookingSheet';
+import { useMyActiveBookings } from '../../src/lib/myBookings';
 import { EventCard } from '../../src/components/EventCard';
 import { StampCardBox } from '../../src/components/StampCardBox';
 import { ReportSheet } from '../../src/components/ReportSheet';
@@ -71,6 +73,9 @@ export default function RestaurantScreen() {
   const [section, setSection] = useState<Section>('menu');
   const [viewer, setViewer] = useState<string | null>(null);
   const [booking, setBooking] = useState<EventItem | null>(null);
+  // Events already booked open that booking instead of a new one.
+  const mine = useMyActiveBookings();
+  const existing = booking ? mine.find(booking.id, booking.date) : undefined;
   const { status } = useAuth();
   const [following, setFollowing] = useState(false);
   // Reviews this customer marked helpful, and live counts after a tap.
@@ -378,7 +383,7 @@ export default function RestaurantScreen() {
                 {t('restaurant.events')}
               </AppText>
               {events.map((e) => (
-                <EventCard key={e.id} event={e} showRestaurant={false} onBook={() => setBooking(e)} />
+                <EventCard key={e.id} event={e} showRestaurant={false} booked={!!mine.find(e.id, e.date)} onBook={() => setBooking(e)} />
               ))}
             </View>
           )}
@@ -628,7 +633,18 @@ export default function RestaurantScreen() {
       </Modal>
 
       {reporting && <ReportSheet reviewId={reporting} onClose={() => setReporting(null)} />}
-      {booking && <EventBookingSheet event={booking} onClose={() => setBooking(null)} />}
+      {booking &&
+        (existing ? (
+          <ManageBookingSheet booking={existing} onChanged={mine.reload} onClose={() => setBooking(null)} />
+        ) : (
+          <EventBookingSheet
+            event={booking}
+            onClose={() => {
+              setBooking(null);
+              mine.reload();
+            }}
+          />
+        ))}
     </View>
   );
 }

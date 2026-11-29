@@ -5,6 +5,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '../../src/components/AppText';
 import { EventBookingSheet } from '../../src/components/EventBookingSheet';
+import { ManageBookingSheet } from '../../src/components/ManageBookingSheet';
+import { useMyActiveBookings } from '../../src/lib/myBookings';
 import { EventCard } from '../../src/components/EventCard';
 import { PagedList } from '../../src/components/PagedList';
 import { api, type EventItem, type EventType } from '../../src/lib/api';
@@ -33,6 +35,9 @@ export default function EventsScreen() {
     router.setParams({ typeId: '' });
   }, [typeParam]);
   const [booking, setBooking] = useState<EventItem | null>(null);
+  // Events already booked open that booking instead of a new one.
+  const mine = useMyActiveBookings();
+  const existing = booking ? mine.find(booking.id, booking.date) : undefined;
 
   const strip = useMemo(() => {
     const today = baghdadNow().date;
@@ -118,6 +123,7 @@ export default function EventsScreen() {
         renderItem={(e) => (
           <EventCard
             event={e}
+            booked={!!mine.find(e.id, e.date)}
             onBook={() => setBooking(e)}
             onOpenRestaurant={() => router.push({ pathname: '/restaurant/[id]', params: { id: e.restaurant.id } })}
           />
@@ -126,7 +132,18 @@ export default function EventsScreen() {
         emptyText={t('events.emptyText')}
       />
 
-      {booking && <EventBookingSheet event={booking} onClose={() => setBooking(null)} />}
+      {booking &&
+        (existing ? (
+          <ManageBookingSheet booking={existing} onChanged={mine.reload} onClose={() => setBooking(null)} />
+        ) : (
+          <EventBookingSheet
+            event={booking}
+            onClose={() => {
+              setBooking(null);
+              mine.reload();
+            }}
+          />
+        ))}
     </SafeAreaView>
   );
 }

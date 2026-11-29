@@ -97,7 +97,8 @@
     "all": "All",
     "allTypes": "All types",
     "emptyTitle": "No events on this day",
-    "emptyText": "Try another day or type."
+    "emptyText": "Try another day or type.",
+    "booked": "Booked ✓"
   },
   "booking": {
     "guests": "Guests",
@@ -122,7 +123,12 @@
     "dateGone": "This date is no longer available for this event. Please pick another one.",
     "tooMany": "Too many tries. Please wait a minute and try again.",
     "checkDetails": "Please check your details and try again.",
-    "noShowPaused": "Booking is paused for this number because of several missed bookings in the last 3 months. Please contact LiGETA support if this is a mistake."
+    "noShowPaused": "Booking is paused for this number because of several missed bookings in the last 3 months. Please contact LiGETA support if this is a mistake.",
+    "youreBooked": "You're booked",
+    "saveChanges": "Save changes",
+    "changesSaved": "Saved - the restaurant can see the change.",
+    "onlyLeft": "Only {{n}} seats are left for that day.",
+    "alreadyBooked": "You already booked this event for this day. Open My bookings to change or cancel it."
   },
   "restaurant": {
     "notFound": "This restaurant is not available right now",
@@ -298,7 +304,9 @@
     "cancelTitle": "Cancel this booking?",
     "cancelText": "We'll let the restaurant know.",
     "keep": "No, keep it",
-    "cancelFailed": "Couldn't cancel the booking."
+    "cancelFailed": "Couldn't cancel the booking.",
+    "viewRestaurant": "View restaurant",
+    "edit": "Edit booking"
   },
   "myReviews": {
     "title": "My reviews",

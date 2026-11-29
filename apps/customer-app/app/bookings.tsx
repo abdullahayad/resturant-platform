@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
-import { CalendarDays, Clock, Users } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, Clock, Store, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '../src/components/AppText';
 import { PagedList } from '../src/components/PagedList';
+import { ManageBookingSheet } from '../src/components/ManageBookingSheet';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { api, type BookingStatus, type MyBooking } from '../src/lib/api';
+import { bookingWhen } from '../src/lib/myBookings';
 import { baghdadNow } from '../src/lib/format';
 import { useDateLabels } from '../src/lib/useDateLabels';
 import { colors } from '../src/theme';
@@ -19,14 +21,6 @@ const STATUS_COLORS: Record<BookingStatus, { bg: string; fg: string }> = {
   COMPLETED: { bg: colors.blueTint, fg: colors.blue },
   NO_SHOW: { bg: colors.surface, fg: colors.muted },
 };
-
-// When a booking happens, in Baghdad terms: recurring events store the
-// calendar day plus the event's usual time, one-off events their own moment.
-function bookingWhen(b: MyBooking): { date: string; time: string | null } {
-  if (b.event.isRecurring) return { date: b.reservationDate.slice(0, 10), time: b.event.recurringTime };
-  const { date, time } = baghdadNow(new Date(b.reservationDate));
-  return { date, time };
-}
 
 // The customer's event bookings (made with their verified number), newest
 // first, with Cancel for ones that haven't happened yet.
@@ -57,6 +51,7 @@ function BookingCard({ booking: b, onCancelled }: { booking: MyBooking; onCancel
   const upcoming = when.date >= baghdadNow().date;
   const canCancel = upcoming && (b.status === 'PENDING' || b.status === 'CONFIRMED');
   const tone = STATUS_COLORS[b.status];
+  const [editing, setEditing] = useState(false);
 
   const cancel = () =>
     Alert.alert(t('bookings.cancelTitle'), t('bookings.cancelText'), [
@@ -88,14 +83,9 @@ function BookingCard({ booking: b, onCancelled }: { booking: MyBooking; onCancel
       <AppText weight="bold" style={styles.title}>
         {ar ? b.event.titleAr : b.event.titleEn}
       </AppText>
-      <Pressable
-        onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: b.restaurant.id } })}
-        accessibilityRole="link"
-      >
-        <AppText weight="semibold" style={styles.restaurant}>
-          {ar ? b.restaurant.nameAr : b.restaurant.nameEn}
-        </AppText>
-      </Pressable>
+      <AppText weight="semibold" style={styles.restaurant}>
+        {ar ? b.restaurant.nameAr : b.restaurant.nameEn}
+      </AppText>
       <View style={styles.facts}>
         <View style={styles.fact}>
           <CalendarDays size={14} color={colors.mutedIcon} />
@@ -112,13 +102,32 @@ function BookingCard({ booking: b, onCancelled }: { booking: MyBooking; onCancel
           <AppText style={styles.factText}>{t('bookings.guests', { n: b.partySize })}</AppText>
         </View>
       </View>
+      <Pressable
+        style={styles.restaurantButton}
+        onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: b.restaurant.id } })}
+        accessibilityRole="button"
+      >
+        <Store size={16} color={colors.orangeDark} />
+        <AppText weight="bold" style={styles.restaurantButtonText}>
+          {t('bookings.viewRestaurant')}
+        </AppText>
+        <ChevronRight size={16} color={colors.orangeDark} style={ar ? styles.flip : undefined} />
+      </Pressable>
       {canCancel && (
-        <Pressable style={styles.cancel} onPress={cancel} accessibilityRole="button">
-          <AppText weight="bold" style={styles.cancelText}>
-            {t('bookings.cancel')}
-          </AppText>
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable style={styles.edit} onPress={() => setEditing(true)} accessibilityRole="button">
+            <AppText weight="bold" style={styles.editText}>
+              {t('bookings.edit')}
+            </AppText>
+          </Pressable>
+          <Pressable style={styles.cancel} onPress={cancel} accessibilityRole="button">
+            <AppText weight="bold" style={styles.cancelText}>
+              {t('bookings.cancel')}
+            </AppText>
+          </Pressable>
+        </View>
       )}
+      {editing && <ManageBookingSheet booking={b} onChanged={onCancelled} onClose={() => setEditing(false)} />}
     </View>
   );
 }
@@ -135,9 +144,31 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginTop: 4 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   factText: { fontSize: 13, color: colors.muted },
-  cancel: {
+  restaurantButton: {
     marginTop: 10,
-    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.peach,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  restaurantButtonText: { flex: 1, color: colors.orangeDark, fontSize: 14 },
+  flip: { transform: [{ scaleX: -1 }] },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  edit: {
+    flex: 1,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.navy,
+    borderRadius: 12,
+    paddingVertical: 8,
+  },
+  editText: { color: colors.navy, fontSize: 13.5 },
+  cancel: {
+    flex: 1,
+    alignItems: 'center',
     borderWidth: 1.5,
     borderColor: colors.red,
     borderRadius: 12,

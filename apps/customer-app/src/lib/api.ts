@@ -630,6 +630,8 @@ export const api = {
     request<{ id: string }>('POST', `/customers/me/reviews/${encodeURIComponent(restaurantId)}`, input),
   myReviews: (page = 1) => get<Paginated<MyReview>>('/customers/me/reviews' + toQueryString({ page })),
   myBookings: (page = 1) => get<Paginated<MyBooking>>('/customers/me/bookings' + toQueryString({ page })),
+  updateBooking: (id: string, data: { partySize?: number; notes?: string }) =>
+    request<{ id: string; partySize: number; notes: string | null }>('PATCH', `/customers/me/bookings/${encodeURIComponent(id)}`, data),
   cancelBooking: (id: string) =>
     request<{ id: string; status: BookingStatus }>('PATCH', `/customers/me/bookings/${encodeURIComponent(id)}/cancel`),
   followedRestaurants: () =>

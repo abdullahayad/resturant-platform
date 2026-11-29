@@ -107,4 +107,20 @@ describe('CustomerActivityService', () => {
 
     expect(prisma.db.chefTableBooking.update).not.toHaveBeenCalled();
   });
+  it('changes guests within the seats left and refuses more than that', async () => {
+    prisma.db.chefTableBooking.findUnique.mockResolvedValue(
+      booking({ eventId: 'e1', event: { titleEn: 'Buffet', capacity: 10 } }),
+    );
+    prisma.db.chefTableBooking.findMany.mockResolvedValue([{ partySize: 6 }]); // others: 6 of 10
+    prisma.db.chefTableBooking.update.mockImplementation((a) => ({ id: 'b1', ...a.data }));
+    await expect(service.updateBooking('cust-1', 'b1', { partySize: 4 }, now)).resolves.toMatchObject({ partySize: 4 });
+    await expect(service.updateBooking('cust-1', 'b1', { partySize: 5 }, now)).rejects.toThrow('Only 4 seats');
+  });
+
+  it('only lets the owner change an upcoming, active booking', async () => {
+    prisma.db.chefTableBooking.findUnique.mockResolvedValueOnce(booking({ guestPhoneNormalized: '07709999999', event: { titleEn: 'B', capacity: null } }));
+    await expect(service.updateBooking('cust-1', 'b1', { notes: 'x' }, now)).rejects.toThrow(NotFoundException);
+    prisma.db.chefTableBooking.findUnique.mockResolvedValueOnce(booking({ status: 'CANCELLED', event: { titleEn: 'B', capacity: null } }));
+    await expect(service.updateBooking('cust-1', 'b1', { notes: 'x' }, now)).rejects.toThrow(BadRequestException);
+  });
 });

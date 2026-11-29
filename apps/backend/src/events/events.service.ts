@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
 import { CustomerNotificationsService } from '../push/customer-notifications.service';
@@ -352,6 +352,20 @@ export class EventsService {
     try {
       reservation = await this.prisma.db.$transaction(
         async (tx) => {
+          // One active booking per number, event and day: the customer edits
+          // or cancels that one instead of booking again.
+          const day = this.dayBounds(dto.reservationDate);
+          const mine = await tx.chefTableBooking.findFirst({
+            where: {
+              eventId,
+              guestPhoneNormalized: normalizePhone(dto.guestPhone),
+              status: { in: ['PENDING', 'CONFIRMED'] },
+              reservationDate: { gte: day.start, lt: day.end },
+            },
+            select: { id: true },
+          });
+          if (mine) throw new ConflictException('You already booked this event for that date');
+
           if (event.capacity != null) {
             const { start, end } = this.dayBounds(dto.reservationDate);
             const existing = await tx.chefTableBooking.findMany({

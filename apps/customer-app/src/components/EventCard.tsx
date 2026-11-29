@@ -14,11 +14,14 @@ export function EventCard({
   onBook,
   onOpenRestaurant,
   showRestaurant = true,
+  booked = false,
 }: {
   event: EventItem;
   onBook: () => void;
   onOpenRestaurant?: () => void;
   showRestaurant?: boolean;
+  // Already booked: the button opens that booking (change or cancel).
+  booked?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { dateLabel, timeLabel } = useDateLabels();
@@ -65,9 +68,9 @@ export function EventCard({
           <AppText weight="bold" style={styles.price}>
             {e.price != null ? t('events.pricePerPerson', { price: formatIqd(e.price) }) : t('events.free')}
           </AppText>
-          <Pressable style={styles.book} onPress={onBook} accessibilityRole="button">
-            <AppText weight="bold" style={styles.bookText}>
-              {t('events.book')}
+          <Pressable style={[styles.book, booked && styles.booked]} onPress={onBook} accessibilityRole="button">
+            <AppText weight="bold" style={[styles.bookText, booked && styles.bookedText]}>
+              {booked ? t('events.booked') : t('events.book')}
             </AppText>
           </Pressable>
         </View>
@@ -92,4 +95,6 @@ const styles = StyleSheet.create({
   price: { fontSize: 14.5 },
   book: { backgroundColor: colors.orange, borderRadius: 12, paddingHorizontal: 22, paddingVertical: 9 },
   bookText: { color: colors.white, fontSize: 14 },
+  booked: { backgroundColor: colors.greenTint, borderWidth: 1.5, borderColor: colors.green },
+  bookedText: { color: colors.green },
 });

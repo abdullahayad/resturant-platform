@@ -133,3 +133,17 @@ export class RedeemStampRewardDto {
   @IsUUID()
   customerId: string;
 }
+
+// Customer app > My bookings > Edit: guests and notes of an upcoming booking.
+export class UpdateMyBookingDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  partySize?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+}

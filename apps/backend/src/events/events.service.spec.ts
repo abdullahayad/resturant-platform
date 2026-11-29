@@ -1,5 +1,5 @@
 import { CustomerNotificationsService } from '../push/customer-notifications.service';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { EventsService, NO_SHOW_LIMIT } from './events.service';
 import { normalizePhone } from '../common/phone';
@@ -59,6 +59,8 @@ describe('EventsService', () => {
         },
         chefTableBooking: {
           findUnique: jest.fn(),
+          // No earlier booking by the same number unless a test says so.
+          findFirst: jest.fn().mockResolvedValue(null),
           findMany: jest.fn(),
           create: jest.fn(),
           update: jest.fn(),
@@ -206,6 +208,21 @@ describe('EventsService', () => {
           reservationDate: '2026-09-10',
         }),
       ).rejects.toThrow(BadRequestException);
+      expect(prisma.db.chefTableBooking.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a second booking by the same number for the same event and day', async () => {
+      prisma.db.restaurantEvent.findUnique.mockResolvedValueOnce(bookableOneOffEvent);
+      prisma.db.chefTableBooking.findFirst.mockResolvedValueOnce({ id: 'earlier' });
+      await expect(
+        service.createReservation(restaurantId, eventId, {
+          idempotencyKey: 'key-dup',
+          guestName: 'Ali',
+          guestPhone: '0770',
+          partySize: 2,
+          reservationDate: '2026-09-10',
+        }),
+      ).rejects.toThrow(ConflictException);
       expect(prisma.db.chefTableBooking.create).not.toHaveBeenCalled();
     });
 

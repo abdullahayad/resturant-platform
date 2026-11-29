@@ -34,6 +34,7 @@ import {
   StampCardDto,
   SupportMessageDto,
   UpdateCustomerDto,
+  UpdateMyBookingDto,
   VerifyCodeDto,
 } from './dto/customer.dto';
 import { PageQueryDto } from '../common/pagination';
@@ -147,6 +148,11 @@ export class CustomerMeController {
   @Get('bookings')
   myBookings(@Req() req: CustomerRequest, @Query() query: PageQueryDto) {
     return this.activity.myBookings(req.customer.id, query.page);
+  }
+
+  @Patch('bookings/:id')
+  updateBooking(@Req() req: CustomerRequest, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateMyBookingDto) {
+    return this.activity.updateBooking(req.customer.id, id, dto);
   }
 
   @Patch('bookings/:id/cancel')

@@ -173,6 +173,72 @@ export class CustomerActivityService {
     return { id: bookingId, status: 'CANCELLED' as const };
   }
 
+  // Change the number of guests or the notes of an upcoming booking. The
+  // seat limit is checked against everyone else booked for that day.
+  async updateBooking(customerId: string, bookingId: string, data: { partySize?: number; notes?: string | null }, now = new Date()) {
+    const phone = await this.phoneOf(customerId);
+    const booking = await this.prisma.db.chefTableBooking.findUnique({
+      where: { id: bookingId },
+      select: {
+        guestPhoneNormalized: true,
+        guestName: true,
+        partySize: true,
+        status: true,
+        reservationDate: true,
+        restaurantId: true,
+        eventId: true,
+        event: { select: { titleEn: true, capacity: true } },
+        restaurant: { select: { notifyNewBooking: true } },
+      },
+    });
+    if (!booking || booking.guestPhoneNormalized !== phone) throw new NotFoundException('Booking not found');
+    if (booking.status !== 'PENDING' && booking.status !== 'CONFIRMED') {
+      throw new BadRequestException('This booking can no longer be changed');
+    }
+    if (booking.reservationDate.getTime() + 24 * 60 * 60 * 1000 < now.getTime()) {
+      throw new BadRequestException('This booking has already passed');
+    }
+    const partySize = data.partySize ?? booking.partySize;
+    if (booking.event.capacity != null && partySize > booking.partySize) {
+      const start = new Date(booking.reservationDate);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      const others = await this.prisma.db.chefTableBooking.findMany({
+        where: {
+          eventId: booking.eventId,
+          id: { not: bookingId },
+          status: { in: ['PENDING', 'CONFIRMED', 'COMPLETED'] },
+          reservationDate: { gte: start, lt: end },
+        },
+        select: { partySize: true },
+      });
+      const reserved = others.reduce((sum, r) => sum + r.partySize, 0);
+      if (reserved + partySize > booking.event.capacity) {
+        throw new BadRequestException(`Only ${Math.max(0, booking.event.capacity - reserved)} seats are left for that date`);
+      }
+    }
+    const updated = await this.prisma.db.chefTableBooking.update({
+      where: { id: bookingId },
+      data: {
+        partySize,
+        ...(data.notes !== undefined ? { notes: data.notes?.trim() || null } : {}),
+      },
+      select: { id: true, partySize: true, notes: true, status: true },
+    });
+    if (booking.restaurant.notifyNewBooking && partySize !== booking.partySize) {
+      this.push
+        .sendToRestaurants(
+          [booking.restaurantId],
+          'Reservation changed',
+          `${booking.guestName} · now ${partySize} guests · ${booking.event.titleEn}`,
+          { screen: 'reservations' },
+        )
+        .catch(() => {});
+    }
+    return updated;
+  }
+
   // The notifications inbox, newest first.
   async notifications(customerId: string, pageParam?: number) {
     const { page, skip, take } = pageOffset(pageParam);
