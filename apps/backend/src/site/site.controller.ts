@@ -129,7 +129,7 @@ export function partnerDeletePage(lang: Lang): string {
   const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
   const mail = 'ligeta.support@gmail.com';
   const body = `<h1>${t('Delete your LiGETA restaurant account', 'حذف حساب مطعمك في ليگيتا')}</h1>
-<p>${t('This page is for the LiGETA restaurant app (LiGETA Partner).', 'هذه الصفحة خاصة بتطبيق ليگيتا للمطاعم (LiGETA Partner).')}</p>
+<p>${t('This page is for the LiGETA restaurant app (LiGETA Biz).', 'هذه الصفحة خاصة بتطبيق ليگيتا للمطاعم (LiGETA Biz).')}</p>
 <div class="card">
   <h2>${t('In the app', 'من التطبيق')}</h2>
   <p>${t('Sign in, open Settings & Staff, scroll to Delete Account and confirm. It happens immediately and cannot be undone.', 'سجّل الدخول وافتح الإعدادات والموظفين، ثم انزل إلى حذف الحساب وأكّد. يتم الحذف فوراً ولا يمكن التراجع عنه.')}</p>

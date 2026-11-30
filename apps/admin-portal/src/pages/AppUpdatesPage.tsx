@@ -5,7 +5,7 @@ const inputClass = 'rounded-lg border border-border bg-secondary px-3 py-2 text-
 
 const APPS: { key: keyof AppVersionSettings; title: string; current: string }[] = [
   { key: 'customer', title: 'Customer app (LiGETA)', current: 'com.ligeta.app' },
-  { key: 'partner', title: 'Restaurant app (LiGETA Restaurant)', current: 'com.ligeta.partner' },
+  { key: 'partner', title: 'Restaurant app (LiGETA Biz)', current: 'com.ligeta.partner' },
 ]
 
 // The "new version" screen in the apps. Set a minimum version and every

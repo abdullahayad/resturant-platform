@@ -94,9 +94,9 @@ function renderPage(token: string | undefined): string {
     ${
       deepLink
         ? `<h1>Continue to the app</h1>
-    <p class="sub">Tap below to open the LiGETA Restaurant app, signed in as this restaurant.</p>
-    <a class="btn" href="${deepLink}">Open LiGETA Restaurant</a>
-    <p class="hint">If nothing happens, make sure the LiGETA Restaurant app is installed on this phone, then try again.</p>`
+    <p class="sub">Tap below to open the LiGETA Biz app, signed in as this restaurant.</p>
+    <a class="btn" href="${deepLink}">Open LiGETA Biz</a>
+    <p class="hint">If nothing happens, make sure the LiGETA Biz app is installed on this phone, then try again.</p>`
         : `<h1>Link expired or invalid</h1>
     <p class="error">This session link is missing or no longer valid — go back to the admin portal and generate a new QR code.</p>`
     }

@@ -735,7 +735,7 @@ export class RestaurantsService {
   private sendResetCodeEmail(email: string, code: string) {
     return this.email.send(
       email,
-      'Reset your Restaurant Partner Portal password',
+      'Reset your LiGETA Biz password',
       `<p>Your password reset code is:</p><h1 style="letter-spacing:4px">${code}</h1><p>This code expires in 15 minutes. If you didn't request this, you can safely ignore this email.</p>`,
     );
   }

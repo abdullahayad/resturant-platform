@@ -75,7 +75,7 @@ export function SupportSessionModal({ restaurantId, restaurantName, onClose }: S
               <img src={qrDataUrl} alt="QR code linking to a page that opens the app signed in as this restaurant" width={220} height={220} />
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
-              Scan with a phone that already has the LiGETA Restaurant app installed, then tap the button that page
+              Scan with a phone that already has the LiGETA Biz app installed, then tap the button that page
               shows. It signs you in as this restaurant for 30 minutes — you'll need to sign back into your own
               account afterward.
             </p>
