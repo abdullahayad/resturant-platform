@@ -100,7 +100,7 @@ export function homePage(lang: Lang): string {
   const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
   const body = `<section class="hero">
   <h1>${t('Find your next favourite place to eat', 'اكتشف مكانك المفضّل القادم للأكل')}</h1>
-  <p>${t('LiGETA helps you discover restaurants, offers and events in Iraq.', 'ليگيتا يساعدك على اكتشاف المطاعم والعروض والفعاليات في العراق.')}</p>
+  <p>${t('LiGETA helps you discover restaurants, offers and events in Iraq.', 'ليكيته يساعدك على اكتشاف المطاعم والعروض والفعاليات في العراق.')}</p>
 </section>
 <div class="grid">
   <div class="card"><h2>${t('Discover', 'اكتشف')}</h2><p>${t('Search by area, cuisine, mood or what is open now - including late-night spots and healthy dishes.', 'ابحث حسب المنطقة أو المطبخ أو المزاج أو المفتوح الآن، بما فيها أماكن السهر والأطباق الصحية.')}</p></div>
@@ -109,7 +109,7 @@ export function homePage(lang: Lang): string {
 </div>
 <div class="card">
   <h2>${t('For restaurants', 'للمطاعم')}</h2>
-  <p>${t('Restaurants manage their menu, offers, events, bookings and reviews in the free LiGETA partner app.', 'تدير المطاعم قوائمها وعروضها وفعالياتها وحجوزاتها وتقييماتها من تطبيق ليگيتا للشركاء المجاني.')}</p>
+  <p>${t('Restaurants manage their menu, offers, events, bookings and reviews in the free LiGETA partner app.', 'تدير المطاعم قوائمها وعروضها وفعالياتها وحجوزاتها وتقييماتها من تطبيق ليكيته للشركاء المجاني.')}</p>
 </div>`;
   return layout({ lang, title: t('Discover restaurants in Iraq', 'اكتشف المطاعم في العراق'), path: '/', body });
 }
@@ -128,8 +128,8 @@ export function appTermsPage(lang: Lang): string {
 export function partnerDeletePage(lang: Lang): string {
   const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
   const mail = 'ligeta.support@gmail.com';
-  const body = `<h1>${t('Delete your LiGETA restaurant account', 'حذف حساب مطعمك في ليگيتا')}</h1>
-<p>${t('This page is for the LiGETA restaurant app (LiGETA Biz).', 'هذه الصفحة خاصة بتطبيق ليگيتا للمطاعم (LiGETA Biz).')}</p>
+  const body = `<h1>${t('Delete your LiGETA restaurant account', 'حذف حساب مطعمك في ليكيته')}</h1>
+<p>${t('This page is for the LiGETA restaurant app (LiGETA Biz).', 'هذه الصفحة خاصة بتطبيق ليكيته للمطاعم (LiGETA Biz).')}</p>
 <div class="card">
   <h2>${t('In the app', 'من التطبيق')}</h2>
   <p>${t('Sign in, open Settings & Staff, scroll to Delete Account and confirm. It happens immediately and cannot be undone.', 'سجّل الدخول وافتح الإعدادات والموظفين، ثم انزل إلى حذف الحساب وأكّد. يتم الحذف فوراً ولا يمكن التراجع عنه.')}</p>
@@ -153,7 +153,7 @@ export function partnerDeletePage(lang: Lang): string {
 
 export function deleteAccountPage(lang: Lang, nonce: string): string {
   const t = (en: string, ar: string) => (lang === 'ar' ? ar : en);
-  const body = `<h1>${t('Delete your LiGETA account', 'حذف حسابك في ليگيتا')}</h1>
+  const body = `<h1>${t('Delete your LiGETA account', 'حذف حسابك في ليكيته')}</h1>
 <p>${t('In the app you can do this from Profile → Delete account. Here you can do it without the app: confirm your number with a WhatsApp code, then delete.', 'يمكنك ذلك من التطبيق عبر الملف الشخصي ← حذف الحساب. وهنا يمكنك الحذف بدون التطبيق: أكّد رقمك برمز واتساب ثم احذف.')}</p>
 <div class="card">
   <h2>${t('What gets deleted', 'ما الذي يُحذف')}</h2>
@@ -193,7 +193,7 @@ export function deleteAccountPage(lang: Lang, nonce: string): string {
     expired: t('This code has expired. Go back and request a new one.', 'انتهت صلاحية الرمز. ارجع واطلب رمزاً جديداً.'),
     blocked: t(
       'This account cannot sign in. Please contact LiGETA support.',
-      'هذا الحساب لا يمكنه الدخول. يُرجى التواصل مع دعم ليگيتا.',
+      'هذا الحساب لا يمكنه الدخول. يُرجى التواصل مع دعم ليكيته.',
     ),
     failed: t('Something went wrong. Please try again.', 'حدث خطأ. حاول مجدداً.'),
   };
