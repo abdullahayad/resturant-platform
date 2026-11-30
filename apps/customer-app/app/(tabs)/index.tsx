@@ -1,13 +1,27 @@
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, ChevronDown, Leaf, MapPin, Search, Star, Utensils } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { ArrowUp, Bell, CalendarDays, ChevronDown, Clock, Leaf, LocateFixed, MapPin, Percent, Search, Star, Utensils } from 'lucide-react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../../src/components/AppText';
 import { RamadanCard } from '../../src/components/RamadanCard';
 import { SurpriseMe } from '../../src/components/SurpriseMe';
 import { AreaSheet } from '../../src/components/AreaSheet';
+import { RestaurantCard as RestaurantListCard } from '../../src/components/RestaurantCard';
 import {
   api,
   type BudgetDish,
@@ -45,7 +59,7 @@ export default function HomeScreen() {
   const [chefs, setChefs] = useState<Chef[]>([]);
   const [critics, setCritics] = useState<Critic[]>([]);
   const [areaOpen, setAreaOpen] = useState(false);
-  const { area, nearMe, point } = useArea();
+  const { area, nearMe, point, setNearMe } = useArea();
   const { healthy: healthyOnly, setHealthy: setHealthyOnly } = useHealthyMode();
   // "Suggested for you": places in the chosen area (nearest first with My
   // location), only Healthy-tagged ones while the صحي switch is on.
@@ -70,6 +84,58 @@ export default function HomeScreen() {
       cancelled = true;
     };
   }, [area, point, healthyOnly]);
+
+  // "All restaurants" after every section, loading more as the customer
+  // scrolls (like the end of a Zomato home).
+  const [all, setAll] = useState<{ items: RestaurantCard[]; page: number; total: number } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const allQuery = {
+    provinceId: point || !area || area.districtId ? undefined : area.provinceId,
+    districtId: point ? undefined : area?.districtId,
+    lat: point?.lat,
+    lng: point?.lng,
+    healthyOnly: healthyOnly || undefined,
+  };
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .restaurants({
+        provinceId: point || !area || area.districtId ? undefined : area.provinceId,
+        districtId: point ? undefined : area?.districtId,
+        lat: point?.lat,
+        lng: point?.lng,
+        healthyOnly: healthyOnly || undefined,
+        page: 1,
+      })
+      .then((r) => {
+        if (!cancelled) setAll({ items: r.items, page: 1, total: r.total });
+      })
+      .catch(() => {
+        if (!cancelled) setAll({ items: [], page: 1, total: 0 });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [area, point, healthyOnly]);
+  const loadMore = async () => {
+    if (!all || loadingMore || all.items.length >= all.total) return;
+    setLoadingMore(true);
+    try {
+      const r = await api.restaurants({ ...allQuery, page: all.page + 1 });
+      setAll((prev) => (prev ? { items: [...prev.items, ...r.items], page: prev.page + 1, total: r.total } : prev));
+    } catch {
+      // Stays as is; scrolling again tries again.
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+  const scrollRef = useRef<ScrollView>(null);
+  const [showTop, setShowTop] = useState(false);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    setShowTop(contentOffset.y > 1400);
+    if (contentOffset.y + layoutMeasurement.height > contentSize.height - 900) void loadMore();
+  };
   const { status } = useAuth();
   const [unread, setUnread] = useState(0);
 
@@ -214,6 +280,10 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
+        ref={scrollRef}
+        stickyHeaderIndices={[1]}
+        onScroll={onScroll}
+        scrollEventThrottle={200}
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.orange} />}
       >
@@ -267,10 +337,107 @@ export default function HomeScreen() {
           )}
           </View>
 
+        </View>
+
+        {/* Pinned while scrolling: search + quick filters. */}
+        <View style={styles.stickyBar}>
           <Pressable style={styles.search} onPress={() => router.push('/explore')} accessibilityRole="search">
             <Search size={20} color={colors.orange} strokeWidth={2.2} />
             <AppText style={styles.searchHint}>{t('home.searchHint')}</AppText>
           </Pressable>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>
+            {[
+              {
+                key: 'near',
+                label: t('home.quickNear'),
+                icon: <LocateFixed size={15} color={nearMe ? colors.white : colors.orange} />,
+                active: nearMe,
+                onPress: () => void setNearMe(!nearMe),
+              },
+              {
+                key: 'top',
+                label: t('home.quickTop'),
+                icon: <Star size={15} color={colors.orange} />,
+                active: false,
+                onPress: () => router.push({ pathname: '/explore', params: { sort: 'rating' } }),
+              },
+              {
+                key: 'open',
+                label: t('home.quickOpen'),
+                icon: <Clock size={15} color={colors.orange} />,
+                active: false,
+                onPress: () => router.push({ pathname: '/explore', params: { open: '1' } }),
+              },
+              {
+                key: 'offers',
+                label: t('home.quickOffers'),
+                icon: <Percent size={15} color={colors.orange} />,
+                active: false,
+                onPress: () => router.push('/offers'),
+              },
+              {
+                key: 'events',
+                label: t('home.quickEvents'),
+                icon: <CalendarDays size={15} color={colors.orange} />,
+                active: false,
+                onPress: () => router.push('/events'),
+              },
+              {
+                key: 'healthy',
+                label: t('home.healthySwitch'),
+                icon: <Leaf size={15} color={healthyOnly ? colors.white : colors.green} />,
+                active: healthyOnly,
+                onPress: () => setHealthyOnly(!healthyOnly),
+              },
+            ].map((c) => (
+              <Pressable
+                key={c.key}
+                style={[styles.quickChip, c.active && (c.key === 'healthy' ? styles.quickChipGreen : styles.quickChipActive)]}
+                onPress={c.onPress}
+                accessibilityRole="button"
+                accessibilityState={{ selected: c.active }}
+              >
+                {c.icon}
+                <AppText weight="semibold" style={[styles.quickText, c.active && styles.quickTextActive]}>
+                  {c.label}
+                </AppText>
+              </Pressable>
+            ))}
+            {all && all.items.length > 0 && (
+          <View>
+            <AppText weight="bold" style={styles.sectionTitle}>
+              {t('home.allRestaurants', { count: all.total })}
+            </AppText>
+            <View style={styles.allList}>
+              {all.items.map((r) => (
+                <RestaurantListCard
+                  key={r.id}
+                  restaurant={r}
+                  onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: r.id } })}
+                />
+              ))}
+            </View>
+            {loadingMore && <ActivityIndicator color={colors.orange} style={styles.allSpinner} />}
+            {!loadingMore && all.items.length >= all.total && (
+              <AppText style={styles.allEnd}>{t('home.allSeen')}</AppText>
+            )}
+          </View>
+        )}
+      </ScrollView>
+
+      {showTop && (
+        <Pressable
+          style={[styles.backTop, { bottom: insets.bottom + TAB_BAR_SPACE - 8 }]}
+          onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          accessibilityRole="button"
+          accessibilityLabel={t('home.backToTop')}
+        >
+          <ArrowUp size={16} color={colors.white} />
+          <AppText weight="bold" style={styles.backTopText}>
+            {t('home.backToTop')}
+          </AppText>
+        </Pressable>
+      )}
         </View>
 
         <RamadanCard />
@@ -306,6 +473,40 @@ export default function HomeScreen() {
           </ScrollView>
         )}
 
+        <AppText weight="bold" style={styles.sectionTitle}>
+          {t('home.moodTitle')}
+        </AppText>
+        {failed && moods === null ? (
+          <AppText style={styles.error}>{t('home.moodsError')}</AppText>
+        ) : (
+          <View style={styles.grid}>
+            {moods === null
+              ? Array.from({ length: 10 }, (_, i) => (
+                  <View key={i} style={styles.mood}>
+                    <View style={[styles.moodIcon, styles.skeleton]} />
+                  </View>
+                ))
+              : homeMoods.map(tile)}
+            {showMore && (
+              <Pressable style={styles.mood} onPress={() => setAllOpen(true)} accessibilityRole="button">
+                <View style={[styles.moodIcon, styles.moreIcon]}>
+                  <AppText weight="bold" style={styles.moreCount}>
+                    +{list.length - HOME_MOOD_COUNT}
+                  </AppText>
+                </View>
+                <AppText weight="bold" style={[styles.moodLabel, { color: colors.blue }]}>
+                  {t('home.moreMoods')}
+                </AppText>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {cuisines.length > 0 && (
+          <AppText weight="bold" style={styles.sectionTitle}>
+            {t('home.topPicks')}
+          </AppText>
+        )}
         {cuisines.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cuisineRow}>
             {cuisines.map((c) => (
@@ -344,7 +545,7 @@ export default function HomeScreen() {
                 </AppText>
               </Pressable>
             </View>
-            <View style={styles.suggestGrid}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestRow}>
               {suggested.map((r) => (
                 <Pressable
                   key={r.id}
@@ -391,40 +592,11 @@ export default function HomeScreen() {
                   </View>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
           </View>
         )}
 
         <SurpriseMe />
-
-        <AppText weight="bold" style={styles.sectionTitle}>
-          {t('home.moodTitle')}
-        </AppText>
-        {failed && moods === null ? (
-          <AppText style={styles.error}>{t('home.moodsError')}</AppText>
-        ) : (
-          <View style={styles.grid}>
-            {moods === null
-              ? Array.from({ length: 10 }, (_, i) => (
-                  <View key={i} style={styles.mood}>
-                    <View style={[styles.moodIcon, styles.skeleton]} />
-                  </View>
-                ))
-              : homeMoods.map(tile)}
-            {showMore && (
-              <Pressable style={styles.mood} onPress={() => setAllOpen(true)} accessibilityRole="button">
-                <View style={[styles.moodIcon, styles.moreIcon]}>
-                  <AppText weight="bold" style={styles.moreCount}>
-                    +{list.length - HOME_MOOD_COUNT}
-                  </AppText>
-                </View>
-                <AppText weight="bold" style={[styles.moodLabel, { color: colors.blue }]}>
-                  {t('home.moreMoods')}
-                </AppText>
-              </Pressable>
-            )}
-          </View>
-        )}
 
         {healthy.length > 0 && (
           <>
@@ -627,7 +799,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.peach },
   scroll: { backgroundColor: colors.background, flexGrow: 1 },
-  header: { backgroundColor: colors.peach, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18, gap: 14 },
+  header: { backgroundColor: colors.peach, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   location: { alignSelf: 'flex-start', minHeight: 44, flexShrink: 1 },
   headerTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
@@ -711,10 +883,41 @@ const styles = StyleSheet.create({
   healthyPillOn: { backgroundColor: colors.greenTint },
   healthyPillText: { fontSize: 13.5, color: colors.green },
   healthySwitch: { transform: [{ scale: 0.85 }] },
-  suggestGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, gap: 12 },
+  suggestRow: { paddingHorizontal: 16, gap: 12 },
+  stickyBar: { backgroundColor: colors.peach, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
+  quickRow: { gap: 8 },
+  quickChip: {
+    height: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  quickChipActive: { backgroundColor: colors.orange, borderColor: colors.orange },
+  quickChipGreen: { backgroundColor: colors.green, borderColor: colors.green },
+  quickText: { fontSize: 13, color: colors.text },
+  quickTextActive: { color: colors.white },
+  allList: { paddingHorizontal: 16, gap: 14 },
+  allSpinner: { marginVertical: 20 },
+  allEnd: { textAlign: 'center', color: colors.muted, fontSize: 13, marginVertical: 20 },
+  backTop: {
+    position: 'absolute',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.navy,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  backTopText: { color: colors.white, fontSize: 13 },
   suggestCard: {
-    width: '48%',
-    flexGrow: 1,
+    width: 200,
     borderRadius: 18,
     backgroundColor: colors.white,
     borderWidth: 1,

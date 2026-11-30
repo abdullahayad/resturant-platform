@@ -39,7 +39,7 @@ interface Results {
 export default function ExploreScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ moodId?: string; moodName?: string; healthy?: string; cuisines?: string }>();
+  const params = useLocalSearchParams<{ moodId?: string; moodName?: string; healthy?: string; cuisines?: string; sort?: string; open?: string }>();
   const moodId = params.moodId || undefined;
   // Healthy mode lives in the route (?healthy=1), like the mood, so Home's
   // "healthy restaurants" link and the chip drive the same filter.
@@ -53,8 +53,21 @@ export default function ExploreScreen() {
 
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState<DiscoverSort>('recommended');
-  const [openNow, setOpenNow] = useState(false);
+  // Home's quick chips open Explore with ?sort=rating or ?open=1; the
+  // controls here take over from there.
+  const [sortState, setSortState] = useState<DiscoverSort>('recommended');
+  const sort: DiscoverSort = (params.sort as DiscoverSort) || sortState;
+  const setSort = (v: DiscoverSort | ((s: DiscoverSort) => DiscoverSort)) => {
+    setSortState(typeof v === 'function' ? v(sort) : v);
+    if (params.sort) router.setParams({ sort: '' });
+  };
+  const [openNowState, setOpenNowState] = useState(false);
+  const openNow = openNowState || params.open === '1';
+  const setOpenNow = (v: boolean | ((o: boolean) => boolean)) => {
+    const next = typeof v === 'function' ? v(openNow) : v;
+    setOpenNowState(next);
+    if (!next && params.open) router.setParams({ open: '' });
+  };
   const [offersOnly, setOffersOnly] = useState(false);
   const [cuisines, setCuisines] = useState<NamedRef[]>([]);
   const [sortOpen, setSortOpen] = useState(false);

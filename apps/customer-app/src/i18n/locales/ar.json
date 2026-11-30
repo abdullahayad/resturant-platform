@@ -36,7 +36,16 @@
     "seeAll": "شوف الكل",
     "km": "{{n}} كم",
     "openNow": "مفتوح هسه",
-    "hasOffer": "عرض"
+    "hasOffer": "عرض",
+    "quickNear": "قريب مني",
+    "quickTop": "الأعلى تقييماً",
+    "quickOpen": "مفتوح هسه",
+    "quickOffers": "العروض",
+    "quickEvents": "الفعاليات",
+    "topPicks": "اختيارات مميزة",
+    "allRestaurants": "كل المطاعم ({{count}})",
+    "allSeen": "شفت كل المطاعم",
+    "backToTop": "ارجع للأعلى"
   },
   "explore": {
     "search": "بحث",

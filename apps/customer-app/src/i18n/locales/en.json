@@ -36,7 +36,16 @@
     "seeAll": "See all",
     "km": "{{n}} km",
     "openNow": "Open now",
-    "hasOffer": "Offer"
+    "hasOffer": "Offer",
+    "quickNear": "Near me",
+    "quickTop": "Top rated",
+    "quickOpen": "Open now",
+    "quickOffers": "Offers",
+    "quickEvents": "Events",
+    "topPicks": "Explore top picks",
+    "allRestaurants": "All restaurants ({{count}})",
+    "allSeen": "You have seen them all",
+    "backToTop": "Back to top"
   },
   "explore": {
     "search": "Search",
