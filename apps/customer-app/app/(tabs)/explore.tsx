@@ -19,6 +19,7 @@ import { DishSearchRow } from '../../src/components/DishSearchRow';
 import { ExploreMap } from '../../src/components/ExploreMap';
 import { RestaurantCard } from '../../src/components/RestaurantCard';
 import { api, type BudgetDish, type DiscoverQuery, type DiscoverSort, type NamedRef, type RestaurantCard as Card } from '../../src/lib/api';
+import { useHealthyMode } from '../../src/lib/healthyMode';
 import { useArea } from '../../src/lib/area';
 import { colors, fonts, TAB_BAR_SPACE } from '../../src/theme';
 
@@ -42,7 +43,8 @@ export default function ExploreScreen() {
   const moodId = params.moodId || undefined;
   // Healthy mode lives in the route (?healthy=1), like the mood, so Home's
   // "healthy restaurants" link and the chip drive the same filter.
-  const healthyOnly = params.healthy === '1';
+  const healthyMode = useHealthyMode();
+  const healthyOnly = healthyMode.healthy || params.healthy === '1';
   // Cuisine chips live in the route too, so Home's cuisine row can open
   // Explore with one already picked.
   const cuisineIds = useMemo(() => (params.cuisines ? params.cuisines.split(',') : []), [params.cuisines]);
@@ -189,7 +191,10 @@ export default function ExploreScreen() {
       cuisines: (cuisineIds.includes(id) ? cuisineIds.filter((x) => x !== id) : [...cuisineIds, id]).join(','),
     });
   const clearMood = () => router.setParams({ moodId: '', moodName: '' });
-  const setHealthy = (on: boolean) => router.setParams({ healthy: on ? '1' : '' });
+  const setHealthy = (on: boolean) => {
+    healthyMode.setHealthy(on);
+    if (!on && params.healthy) router.setParams({ healthy: '' });
+  };
   const hasFilters = !!moodId || healthyOnly || openNow || offersOnly || cuisineIds.length > 0 || !!q;
   const clearAll = () => {
     setText('');

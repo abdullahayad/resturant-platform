@@ -30,7 +30,13 @@
     "everywhere": "All of Iraq",
     "allAreas": "All areas",
     "chefs": "👨‍🍳 LiGETA chefs",
-    "critics": "🏅 LiGETA critics"
+    "critics": "🏅 LiGETA critics",
+    "healthySwitch": "Healthy",
+    "suggested": "Suggested for you",
+    "seeAll": "See all",
+    "km": "{{n}} km",
+    "openNow": "Open now",
+    "hasOffer": "Offer"
   },
   "explore": {
     "search": "Search",
@@ -259,7 +265,10 @@
     "notifyFollowingText": "Offers and events from restaurants you follow, and new reviews from critics you follow.",
     "notifyCampaigns": "LiGETA offers",
     "notifyCampaignsText": "Seasonal campaigns and specials - at most twice a week.",
-    "criticsFollowing": "Critics I follow ({{n}})"
+    "criticsFollowing": "Critics I follow ({{n}})",
+    "statFollowing": "Following",
+    "statVisits": "Verified visits",
+    "statReviews": "Reviews"
   },
   "healthy": {
     "tag": "🌿 Healthy"
@@ -317,7 +326,7 @@
     "reply": "Reply from the restaurant"
   },
   "area": {
-    "title": "Choose your area",
+    "title": "Where do you want to eat?",
     "everywhere": "All of Iraq",
     "allOf": "All of {{name}}",
     "changeProvince": "Another province",
@@ -325,7 +334,10 @@
     "myLocation": "My location",
     "myLocationHint": "Nearest places to you first",
     "searchHint": "Search for an area, e.g. Mansour",
-    "noMatch": "No area with that name"
+    "noMatch": "No area with that name",
+    "useMyLocation": "Use my current location",
+    "selected": "Selected",
+    "areas": "Areas"
   },
   "help": {
     "title": "Help",
@@ -425,15 +437,9 @@
     "iftarIn": "Iftar in {{time}}",
     "suhoorEndsIn": "Suhoor ends in {{time}}",
     "iftarNow": "Iftar time - suhoor ends at {{time}}",
-    "suhoorEnds": "Suhoor ends (Fajr)",
-    "iftar": "Iftar (Maghrib)",
-    "chooseMethod": "Which timing do you follow?",
-    "methods": {
-      "sunni": "Sunni",
-      "shia": "Shia (Jafari)"
-    },
-    "note": "{{place}} · {{method}} · may differ by a minute from your mosque",
-    "switchTo": "Use {{method}}",
+    "suhoorEnds": "Suhoor ends",
+    "iftar": "Iftar",
+    "note": "{{place}} · approximate times",
     "iftarPlaces": "Iftar today",
     "suhoorPlaces": "Open for suhoor"
   },

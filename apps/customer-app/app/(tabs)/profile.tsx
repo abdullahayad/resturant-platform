@@ -217,6 +217,24 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* At a glance, as in the design: places followed, verified visits, reviews. */}
+        <View style={styles.stats}>
+          {[
+            { n: followed.length, label: t('profile.statFollowing') },
+            { n: visitCount, label: t('profile.statVisits') },
+            { n: customer.reviewCount ?? 0, label: t('profile.statReviews') },
+          ].map((s) => (
+            <View key={s.label} style={styles.stat}>
+              <AppText weight="bold" style={styles.statNum}>
+                {s.n}
+              </AppText>
+              <AppText style={styles.statLabel} numberOfLines={1}>
+                {s.label}
+              </AppText>
+            </View>
+          ))}
+        </View>
+
         <View style={styles.levelCard}>
           <View style={styles.levelTop}>
             <AppText weight="bold" style={styles.levelTitle}>
@@ -613,6 +631,10 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   phone: { fontSize: 13.5, color: colors.muted },
+  stats: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  stat: { flex: 1, backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingVertical: 12, alignItems: 'center', gap: 2 },
+  statNum: { fontSize: 20, color: colors.text },
+  statLabel: { fontSize: 12, color: colors.muted },
   levelCard: { backgroundColor: colors.navy, borderRadius: 22, padding: 18, gap: 10 },
   levelTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   levelTitle: { color: colors.white, fontSize: 22 },

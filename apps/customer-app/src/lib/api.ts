@@ -422,6 +422,8 @@ export interface Customer {
   isCritic: boolean;
   criticMinVisits: number;
   followerCount: number;
+  // Their reviews still shown (older servers leave it out).
+  reviewCount?: number;
   notifyFollowing: boolean;
   notifyCampaigns: boolean;
 }

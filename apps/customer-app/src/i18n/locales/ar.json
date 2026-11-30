@@ -30,7 +30,13 @@
     "everywhere": "كل العراق",
     "allAreas": "كل المناطق",
     "chefs": "👨‍🍳 شيفات ليكيته",
-    "critics": "🏅 نقاد ليكيته"
+    "critics": "🏅 نقاد ليكيته",
+    "healthySwitch": "صحي",
+    "suggested": "مقترح لك",
+    "seeAll": "شوف الكل",
+    "km": "{{n}} كم",
+    "openNow": "مفتوح هسه",
+    "hasOffer": "عرض"
   },
   "explore": {
     "search": "بحث",
@@ -263,7 +269,10 @@
     "notifyFollowingText": "عروض وفعاليات المطاعم اللي تتابعها، وتقييمات النقاد اللي تتابعهم.",
     "notifyCampaigns": "عروض ليكيته",
     "notifyCampaignsText": "حملات ومواسم مميزة - مرتين بالأسبوع كحد أقصى.",
-    "criticsFollowing": "نقّاد أتابعهم ({{n}})"
+    "criticsFollowing": "نقّاد أتابعهم ({{n}})",
+    "statFollowing": "أتابعهم",
+    "statVisits": "زيارة مؤكدة",
+    "statReviews": "مراجعة"
   },
   "healthy": {
     "tag": "🌿 صحي"
@@ -321,7 +330,7 @@
     "reply": "رد المطعم"
   },
   "area": {
-    "title": "اختر منطقتك",
+    "title": "وين تريد تاكل؟",
     "everywhere": "كل العراق",
     "allOf": "كل {{name}}",
     "changeProvince": "محافظة ثانية",
@@ -329,7 +338,10 @@
     "myLocation": "موقعي",
     "myLocationHint": "الأماكن الأقرب إلك أولاً",
     "searchHint": "دوّر على منطقة، مثلاً المنصور",
-    "noMatch": "ماكو منطقة بهذا الاسم"
+    "noMatch": "ماكو منطقة بهذا الاسم",
+    "useMyLocation": "استخدم موقعي الحالي",
+    "selected": "المختار",
+    "areas": "المناطق"
   },
   "help": {
     "title": "المساعدة",
@@ -429,15 +441,9 @@
     "iftarIn": "الإفطار بعد {{time}}",
     "suhoorEndsIn": "الإمساك بعد {{time}}",
     "iftarNow": "وقت الإفطار، الإمساك الساعة {{time}}",
-    "suhoorEnds": "الإمساك (الفجر)",
-    "iftar": "الإفطار (المغرب)",
-    "chooseMethod": "شنو التوقيت اللي تتبعه؟",
-    "methods": {
-      "sunni": "أهل السنة",
-      "shia": "الجعفري"
-    },
-    "note": "{{place}} · {{method}} · قد يختلف دقيقة عن جامعك",
-    "switchTo": "استخدم {{method}}",
+    "suhoorEnds": "الإمساك",
+    "iftar": "الإفطار",
+    "note": "{{place}} · أوقات تقريبية",
     "iftarPlaces": "إفطار اليوم",
     "suhoorPlaces": "مفتوح للسحور",
     "startsIn_zero": "رمضان يبدأ اليوم",

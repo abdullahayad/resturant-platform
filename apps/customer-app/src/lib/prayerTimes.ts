@@ -1,18 +1,11 @@
-// Fajr (end of suhoor) and Maghrib (iftar) worked out on the phone from the
-// sun's position - no internet or prayer-time service needed. Same method
-// as common prayer-time calculators:
-//   Sunni (Muslim World League): Fajr at 18° below the horizon, Maghrib at sunset.
-//   Shia (Jafari, Leva Institute): Fajr at 16°, Maghrib at 4° below the horizon.
-// Iraq is UTC+3 all year. Results are rounded to the minute; a local mosque
-// may differ by a minute or two, which the Home card says.
+// Ramadan times on Home, worked out on the phone from the sun's position -
+// no internet or outside service needed. One neutral calculation for
+// everyone: suhoor ends at first light (the sun 18° below the horizon) and
+// iftar is at sunset. Iraq is UTC+3 all year. Results are rounded to the
+// minute and shown as approximate on the card.
 
-export type PrayerMethod = 'sunni' | 'shia';
-
-const METHODS: Record<PrayerMethod, { fajrAngle: number; maghribAngle: number }> = {
-  sunni: { fajrAngle: 18, maghribAngle: 0.833 },
-  shia: { fajrAngle: 16, maghribAngle: 4 },
-};
-
+const DAWN_ANGLE = 18;
+const SUNSET_ANGLE = 0.833;
 const IRAQ_UTC_OFFSET = 3;
 
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -57,19 +50,14 @@ const toClock = (hours: number) => {
 };
 
 // "HH:MM" Iraq time for a "YYYY-MM-DD" Iraq calendar day.
-export function prayerTimes(
-  date: string,
-  place: { lat: number; lng: number },
-  method: PrayerMethod,
-): { fajr: string; maghrib: string } {
+export function ramadanTimes(date: string, place: { lat: number; lng: number }): { suhoorEnds: string; iftar: string } {
   const [y, m, d] = date.split('-').map(Number);
   const jd = julianDay(y, m, d) - place.lng / (15 * 24);
   const { declination, equation } = sunPosition(jd + 0.5);
   const noon = 12 + IRAQ_UTC_OFFSET - place.lng / 15 - equation;
-  const { fajrAngle, maghribAngle } = METHODS[method];
   return {
-    fajr: toClock(noon - hoursFromNoon(fajrAngle, place.lat, declination)),
-    maghrib: toClock(noon + hoursFromNoon(maghribAngle, place.lat, declination)),
+    suhoorEnds: toClock(noon - hoursFromNoon(DAWN_ANGLE, place.lat, declination)),
+    iftar: toClock(noon + hoursFromNoon(SUNSET_ANGLE, place.lat, declination)),
   };
 }
 

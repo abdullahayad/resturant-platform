@@ -15,6 +15,7 @@ import * as Notifications from 'expo-notifications';
 import { SystemBarShade } from '../src/components/SystemBarShade';
 import { UpdateGate } from '../src/components/UpdateGate';
 import { AreaProvider } from '../src/lib/area';
+import { HealthyProvider } from '../src/lib/healthyMode';
 import { openFromNotification } from '../src/lib/push';
 import { AuthProvider } from '../src/lib/auth';
 import { SavedProvider } from '../src/lib/saved';
@@ -81,6 +82,7 @@ function RootLayout() {
   return (
     <AuthProvider>
       <AreaProvider>
+      <HealthyProvider>
       <SavedProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
@@ -98,6 +100,7 @@ function RootLayout() {
       <SystemBarShade />
       <UpdateGate />
       </SavedProvider>
+      </HealthyProvider>
       </AreaProvider>
     </AuthProvider>
   );

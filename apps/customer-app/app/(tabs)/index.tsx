@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, ChevronDown, MapPin, Search, Star, Utensils } from 'lucide-react-native';
+import { Bell, ChevronDown, Leaf, MapPin, Search, Star, Utensils } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../../src/components/AppText';
 import { RamadanCard } from '../../src/components/RamadanCard';
@@ -20,6 +20,7 @@ import {
   type RestaurantCard,
 } from '../../src/lib/api';
 import { useArea } from '../../src/lib/area';
+import { useHealthyMode } from '../../src/lib/healthyMode';
 import { useAuth } from '../../src/lib/auth';
 import { formatIqd } from '../../src/lib/format';
 import { colors, TAB_BAR_SPACE } from '../../src/theme';
@@ -44,7 +45,31 @@ export default function HomeScreen() {
   const [chefs, setChefs] = useState<Chef[]>([]);
   const [critics, setCritics] = useState<Critic[]>([]);
   const [areaOpen, setAreaOpen] = useState(false);
-  const { area, nearMe } = useArea();
+  const { area, nearMe, point } = useArea();
+  const { healthy: healthyOnly, setHealthy: setHealthyOnly } = useHealthyMode();
+  // "Suggested for you": places in the chosen area (nearest first with My
+  // location), only Healthy-tagged ones while the صحي switch is on.
+  const [suggested, setSuggested] = useState<RestaurantCard[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .restaurants({
+        provinceId: point || !area || area.districtId ? undefined : area.provinceId,
+        districtId: point ? undefined : area?.districtId,
+        lat: point?.lat,
+        lng: point?.lng,
+        healthyOnly: healthyOnly || undefined,
+      })
+      .then((r) => {
+        if (!cancelled) setSuggested(r.items.slice(0, 6));
+      })
+      .catch(() => {
+        if (!cancelled) setSuggested([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [area, point, healthyOnly]);
   const { status } = useAuth();
   const [unread, setUnread] = useState(0);
 
@@ -161,6 +186,7 @@ export default function HomeScreen() {
       router.push('/events');
     }
   };
+  const featuredShown = healthyOnly ? featured.filter((r) => r.isHealthy) : featured;
   const list = moods ?? [];
   const showMore = list.length > HOME_MOOD_COUNT + 1;
   const homeMoods = showMore ? list.slice(0, HOME_MOOD_COUNT) : list;
@@ -208,6 +234,20 @@ export default function HomeScreen() {
             </View>
             <AppText style={styles.area}>{areaSubtitle}</AppText>
           </Pressable>
+          <View style={[styles.healthyPill, healthyOnly && styles.healthyPillOn]}>
+            <Leaf size={15} color={colors.green} />
+            <AppText weight="bold" style={styles.healthyPillText}>
+              {t('home.healthySwitch')}
+            </AppText>
+            <Switch
+              value={healthyOnly}
+              onValueChange={setHealthyOnly}
+              trackColor={{ false: colors.border, true: '#9ED3AE' }}
+              thumbColor={healthyOnly ? colors.green : colors.white}
+              accessibilityLabel={t('home.healthySwitch')}
+              style={styles.healthySwitch}
+            />
+          </View>
           {status === 'signedIn' && (
             <Pressable
               style={styles.bell}
@@ -292,6 +332,69 @@ export default function HomeScreen() {
           </ScrollView>
         )}
 
+        {suggested !== null && suggested.length > 0 && (
+          <View>
+            <View style={styles.sectionHeader}>
+              <AppText weight="bold" style={[styles.sectionTitle, styles.sectionTitleInline]}>
+                {t('home.suggested')}
+              </AppText>
+              <Pressable onPress={() => router.push('/explore')} hitSlop={8} accessibilityRole="link">
+                <AppText weight="semibold" style={styles.sectionLink}>
+                  {t('home.seeAll')}
+                </AppText>
+              </Pressable>
+            </View>
+            <View style={styles.suggestGrid}>
+              {suggested.map((r) => (
+                <Pressable
+                  key={r.id}
+                  style={styles.suggestCard}
+                  onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: r.id } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={ar ? r.nameAr : r.nameEn}
+                >
+                  {r.coverPhotoUrl ? (
+                    <Image source={{ uri: r.coverPhotoUrl }} style={styles.suggestPhoto} />
+                  ) : (
+                    <View style={[styles.suggestPhoto, styles.featuredNoPhoto]}>
+                      <Utensils size={26} color={colors.orange} />
+                    </View>
+                  )}
+                  {r.rating != null && (
+                    <View style={styles.suggestRating}>
+                      <Star size={11} color={colors.white} fill={colors.white} />
+                      <AppText weight="bold" style={styles.suggestRatingText}>
+                        {r.rating.toFixed(1)}
+                      </AppText>
+                    </View>
+                  )}
+                  {r.isHealthy && (
+                    <View style={styles.suggestHealthy}>
+                      <AppText weight="bold" style={styles.suggestHealthyText}>
+                        {'🌿 ' + t('home.healthySwitch')}
+                      </AppText>
+                    </View>
+                  )}
+                  <View style={styles.suggestBody}>
+                    <AppText weight="bold" style={styles.suggestName} numberOfLines={1}>
+                      {ar ? r.nameAr : r.nameEn}
+                    </AppText>
+                    <AppText style={styles.suggestMeta} numberOfLines={1}>
+                      {[
+                        r.distanceKm != null ? t('home.km', { n: r.distanceKm }) : null,
+                        r.isOpenNow ? t('home.openNow') : null,
+                        r.hasOffer ? t('home.hasOffer') : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || (r.district ? (ar ? r.district.nameAr : r.district.nameEn) : '')}
+                    </AppText>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
         <SurpriseMe />
 
         <AppText weight="bold" style={styles.sectionTitle}>
@@ -372,13 +475,13 @@ export default function HomeScreen() {
           </>
         )}
 
-        {featured.length > 0 && (
+        {featuredShown.length > 0 && (
           <>
             <AppText weight="bold" style={styles.sectionTitle}>
               {t('home.dontMiss')}
             </AppText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredRow}>
-              {featured.map((r) => (
+              {featuredShown.map((r) => (
                 <Pressable
                   key={r.id}
                   style={styles.featured}
@@ -555,8 +658,8 @@ const styles = StyleSheet.create({
   },
   searchHint: { fontSize: 15, color: colors.mutedIcon },
   sectionTitle: { fontSize: 21, marginTop: 26, marginBottom: 14, marginHorizontal: 16 },
-  bannerRow: { paddingHorizontal: 16, gap: 10, paddingTop: 18 },
-  banner: { height: 150, borderRadius: 22, overflow: 'hidden', justifyContent: 'flex-end', padding: 16 },
+  bannerRow: { paddingHorizontal: 16, gap: 10, paddingTop: 14 },
+  banner: { height: 118, borderRadius: 20, overflow: 'hidden', justifyContent: 'flex-end', padding: 14 },
   bannerShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.35)' },
   bannerTitle: { color: colors.white, fontSize: 21 },
   bannerSubtitle: { color: colors.white, fontSize: 13.5, opacity: 0.92, marginTop: 2 },
@@ -594,6 +697,57 @@ const styles = StyleSheet.create({
   skeleton: { backgroundColor: colors.surface },
   error: { marginHorizontal: 16, fontSize: 14, color: colors.muted },
   featuredRow: { paddingHorizontal: 16, gap: 12 },
+  healthyPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 44,
+    paddingStart: 12,
+    paddingEnd: 4,
+    borderRadius: 22,
+    backgroundColor: colors.white,
+    marginStart: 'auto',
+  },
+  healthyPillOn: { backgroundColor: colors.greenTint },
+  healthyPillText: { fontSize: 13.5, color: colors.green },
+  healthySwitch: { transform: [{ scale: 0.85 }] },
+  suggestGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, gap: 12 },
+  suggestCard: {
+    width: '48%',
+    flexGrow: 1,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  suggestPhoto: { width: '100%', height: 112, backgroundColor: colors.surface },
+  suggestRating: {
+    position: 'absolute',
+    top: 8,
+    end: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: colors.green,
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  suggestRatingText: { color: colors.white, fontSize: 11.5 },
+  suggestHealthy: {
+    position: 'absolute',
+    top: 84,
+    start: 8,
+    backgroundColor: colors.white,
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  suggestHealthyText: { color: colors.green, fontSize: 11 },
+  suggestBody: { padding: 10, gap: 2 },
+  suggestName: { fontSize: 14.5 },
+  suggestMeta: { fontSize: 12, color: colors.muted },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginEnd: 16 },
   sectionTitleInline: { flexShrink: 1 },
   sectionLink: { fontSize: 13.5, color: colors.green },

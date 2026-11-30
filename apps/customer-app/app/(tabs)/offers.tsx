@@ -11,6 +11,7 @@ import { api, type BudgetDish, type BudgetQuery, type Cuisine, type Offer, type 
 import { formatIqd } from '../../src/lib/format';
 import { useDateLabels } from '../../src/lib/useDateLabels';
 import { colors } from '../../src/theme';
+import { useHealthyMode } from '../../src/lib/healthyMode';
 
 type Tab = 'deals' | 'budget';
 type Band = 'all' | 'under3' | 'b35';
@@ -62,7 +63,9 @@ export default function OffersScreen() {
   // 5,000 or less.
   const [band, setBand] = useState<Band>('all');
   const [cuisineId, setCuisineId] = useState<string | null>(null);
-  const [healthyOnly, setHealthyOnly] = useState(false);
+  // The app-wide Healthy switch (also on Home).
+  const { healthy: healthyOnly, setHealthy: setHealthyMode } = useHealthyMode();
+  const setHealthyOnly = (update: (v: boolean) => boolean) => setHealthyMode(update(healthyOnly));
   const [cuisines, setCuisines] = useState<Cuisine[]>([]);
   useEffect(() => {
     api.cuisines().then(setCuisines).catch(() => {});

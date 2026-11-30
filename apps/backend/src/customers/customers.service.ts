@@ -39,7 +39,7 @@ export class CustomersService {
           specialtyIds: true,
           notifyFollowing: true,
           notifyCampaigns: true,
-          _count: { select: { criticFollowers: true } },
+          _count: { select: { criticFollowers: true, reviews: { where: { moderationStatus: { not: 'HIDDEN' } } } } },
         },
       }),
       this.prisma.db.customerVisit.count({ where: { customerId } }),
@@ -61,6 +61,8 @@ export class CustomersService {
       isCritic: isCritic(customer, visitCount),
       criticMinVisits: CRITIC_MIN_VISITS,
       followerCount: customer._count.criticFollowers,
+      // Their reviews still shown (profile stats row).
+      reviewCount: customer._count.reviews,
     };
   }
 
