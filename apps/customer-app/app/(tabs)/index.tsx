@@ -436,6 +436,7 @@ export default function HomeScreen() {
         ref={scrollRef}
         onScroll={onScroll}
         scrollEventThrottle={200}
+        style={styles.scrollView}
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.orange} />}
       >
@@ -797,7 +798,11 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.peach },
-  scroll: { backgroundColor: colors.background, flexGrow: 1 },
+  // No background on the (very long) content: Android can't draw one view
+  // taller than its graphics limit, which blanked Home once All restaurants
+  // loaded. The colour sits on the scroll view itself (screen-sized).
+  scrollView: { flex: 1, backgroundColor: colors.background },
+  scroll: { flexGrow: 1 },
   header: { backgroundColor: colors.peach, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   location: { alignSelf: 'flex-start', minHeight: 44, flexShrink: 1 },
