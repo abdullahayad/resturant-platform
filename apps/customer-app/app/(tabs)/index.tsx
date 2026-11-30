@@ -395,41 +395,7 @@ export default function HomeScreen() {
                 </AppText>
               </Pressable>
             ))}
-            {all && all.items.length > 0 && (
-          <View>
-            <AppText weight="bold" style={styles.sectionTitle}>
-              {t('home.allRestaurants', { count: all.total })}
-            </AppText>
-            <View style={styles.allList}>
-              {all.items.map((r) => (
-                <RestaurantListCard
-                  key={r.id}
-                  restaurant={r}
-                  onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: r.id } })}
-                />
-              ))}
-            </View>
-            {loadingMore && <ActivityIndicator color={colors.orange} style={styles.allSpinner} />}
-            {!loadingMore && all.items.length >= all.total && (
-              <AppText style={styles.allEnd}>{t('home.allSeen')}</AppText>
-            )}
-          </View>
-        )}
-      </ScrollView>
-
-      {showTop && (
-        <Pressable
-          style={[styles.backTop, { bottom: insets.bottom + TAB_BAR_SPACE - 8 }]}
-          onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
-          accessibilityRole="button"
-          accessibilityLabel={t('home.backToTop')}
-        >
-          <ArrowUp size={16} color={colors.white} />
-          <AppText weight="bold" style={styles.backTopText}>
-            {t('home.backToTop')}
-          </AppText>
-        </Pressable>
-      )}
+          </ScrollView>
         </View>
 
       <ScrollView
@@ -766,7 +732,41 @@ export default function HomeScreen() {
             </ScrollView>
           </>
         )}
+            {all && all.items.length > 0 && (
+          <View>
+            <AppText weight="bold" style={styles.sectionTitle}>
+              {t('home.allRestaurants', { count: all.total })}
+            </AppText>
+            <View style={styles.allList}>
+              {all.items.map((r) => (
+                <RestaurantListCard
+                  key={r.id}
+                  restaurant={r}
+                  onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: r.id } })}
+                />
+              ))}
+            </View>
+            {loadingMore && <ActivityIndicator color={colors.orange} style={styles.allSpinner} />}
+            {!loadingMore && all.items.length >= all.total && (
+              <AppText style={styles.allEnd}>{t('home.allSeen')}</AppText>
+            )}
+          </View>
+        )}
       </ScrollView>
+
+      {showTop && (
+        <Pressable
+          style={[styles.backTop, { bottom: insets.bottom + TAB_BAR_SPACE - 8 }]}
+          onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          accessibilityRole="button"
+          accessibilityLabel={t('home.backToTop')}
+        >
+          <ArrowUp size={16} color={colors.white} />
+          <AppText weight="bold" style={styles.backTopText}>
+            {t('home.backToTop')}
+          </AppText>
+        </Pressable>
+      )}
 
       {areaOpen && <AreaSheet onClose={() => setAreaOpen(false)} />}
 
