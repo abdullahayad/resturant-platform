@@ -279,14 +279,6 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView
-        ref={scrollRef}
-        stickyHeaderIndices={[1]}
-        onScroll={onScroll}
-        scrollEventThrottle={200}
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.orange} />}
-      >
         <View style={styles.header}>
           <View style={styles.headerTop}>
           <Pressable
@@ -339,13 +331,13 @@ export default function HomeScreen() {
 
         </View>
 
-        {/* Pinned while scrolling: search + quick filters. */}
+        {/* Fixed at the top: search + quick filters. */}
         <View style={styles.stickyBar}>
           <Pressable style={styles.search} onPress={() => router.push('/explore')} accessibilityRole="search">
             <Search size={20} color={colors.orange} strokeWidth={2.2} />
             <AppText style={styles.searchHint}>{t('home.searchHint')}</AppText>
           </Pressable>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quickScroll} contentContainerStyle={styles.quickRow}>
             {[
               {
                 key: 'near',
@@ -440,6 +432,13 @@ export default function HomeScreen() {
       )}
         </View>
 
+      <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={200}
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.orange} />}
+      >
         <RamadanCard />
 
         {banners.length > 0 && (
@@ -885,6 +884,7 @@ const styles = StyleSheet.create({
   healthySwitch: { transform: [{ scale: 0.85 }] },
   suggestRow: { paddingHorizontal: 16, gap: 12 },
   stickyBar: { backgroundColor: colors.peach, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
+  quickScroll: { flexGrow: 0 },
   quickRow: { gap: 8 },
   quickChip: {
     height: 36,
