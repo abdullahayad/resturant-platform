@@ -2,13 +2,14 @@ import { router } from 'expo-router';
 import { Dices, RefreshCw } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type RestaurantCard as Card } from '../lib/api';
 import { useArea } from '../lib/area';
 import { colors } from '../theme';
 import { AppText } from './AppText';
 import { RestaurantCard } from './RestaurantCard';
+import { BottomSheet } from './BottomSheet';
 
 type Shown = { status: 'loading' } | { status: 'found'; restaurant: Card } | { status: 'none' } | { status: 'failed' };
 
@@ -65,9 +66,7 @@ export function SurpriseMe() {
         </View>
       </Pressable>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel={t('home.close')} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+      <BottomSheet visible={open} onClose={() => setOpen(false)} sheetStyle={[styles.sheet, { paddingBottom: insets.bottom + 20 }]} backdropLabel={t('home.close')}>
           <AppText weight="bold" style={styles.sheetTitle}>
             {t('surprise.sheetTitle')}
           </AppText>
@@ -115,8 +114,7 @@ export function SurpriseMe() {
               </Pressable>
             )}
           </View>
-        </View>
-      </Modal>
+      </BottomSheet>
     </>
   );
 }

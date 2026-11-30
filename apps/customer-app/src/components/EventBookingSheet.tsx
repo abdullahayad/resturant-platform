@@ -3,8 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +16,7 @@ import { formatIqd, isIraqiMobile, randomId } from '../lib/format';
 import { useDateLabels } from '../lib/useDateLabels';
 import { colors, fonts } from '../theme';
 import { AppText } from './AppText';
+import { BottomSheet } from './BottomSheet';
 
 const MAX_PARTY = 20;
 
@@ -95,10 +94,7 @@ export function EventBookingSheet({ event, onClose }: { event: EventItem; onClos
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('home.close')} />
-      <KeyboardAvoidingView behavior="padding">
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+    <BottomSheet onClose={onClose} keyboard sheetStyle={[styles.sheet, { paddingBottom: insets.bottom + 20 }]} backdropLabel={t('home.close')}>
           <View style={styles.header}>
             <AppText weight="bold" style={styles.title} numberOfLines={2}>
               {ar ? event.titleAr : event.titleEn}
@@ -216,9 +212,7 @@ export function EventBookingSheet({ event, onClose }: { event: EventItem; onClos
               </View>
             </>
           )}
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </BottomSheet>
   );
 }
 

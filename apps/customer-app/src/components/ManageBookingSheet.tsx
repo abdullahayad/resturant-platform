@@ -1,13 +1,14 @@
 import { CalendarCheck2, Minus, Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError, type MyBooking } from '../lib/api';
 import { bookingWhen } from '../lib/myBookings';
 import { useDateLabels } from '../lib/useDateLabels';
 import { colors, fonts } from '../theme';
 import { AppText } from './AppText';
+import { BottomSheet } from './BottomSheet';
 
 const MAX_PARTY = 20;
 
@@ -70,10 +71,7 @@ export function ManageBookingSheet({
     ]);
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('home.close')} />
-      <KeyboardAvoidingView behavior="padding">
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+    <BottomSheet onClose={onClose} keyboard sheetStyle={[styles.sheet, { paddingBottom: insets.bottom + 20 }]} backdropLabel={t('home.close')}>
           <View style={styles.header}>
             <View style={styles.badge}>
               <CalendarCheck2 size={16} color={colors.green} />
@@ -161,9 +159,7 @@ export function ManageBookingSheet({
               )}
             </Pressable>
           </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </BottomSheet>
   );
 }
 

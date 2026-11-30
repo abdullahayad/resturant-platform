@@ -1,11 +1,12 @@
 import { CheckCircle2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type ReportReason } from '../lib/api';
 import { colors, fonts } from '../theme';
 import { AppText } from './AppText';
+import { BottomSheet } from './BottomSheet';
 
 const REASONS: ReportReason[] = ['FAKE_REVIEW', 'ABUSIVE', 'SPAM', 'UNDISCLOSED_PAID', 'OTHER'];
 
@@ -33,9 +34,7 @@ export function ReportSheet({ reviewId, onClose }: { reviewId: string; onClose: 
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('home.close')} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+    <BottomSheet onClose={onClose} sheetStyle={[styles.sheet, { paddingBottom: insets.bottom + 20 }]} backdropLabel={t('home.close')}>
         {state === 'sent' ? (
           <View style={styles.sent}>
             <CheckCircle2 size={50} color={colors.green} />
@@ -94,8 +93,7 @@ export function ReportSheet({ reviewId, onClose }: { reviewId: string; onClose: 
             </Pressable>
           </>
         )}
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 

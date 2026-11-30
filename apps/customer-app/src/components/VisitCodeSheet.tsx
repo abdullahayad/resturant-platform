@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../lib/api';
 import { colors } from '../theme';
 import { AppText } from './AppText';
+import { BottomSheet } from './BottomSheet';
 
 // "My visit code": the QR the restaurant scans in its partner app to count
 // a verified visit. The server changes the code every minute, so this
@@ -41,9 +42,7 @@ export function VisitCodeSheet({ onClose, level }: { onClose: () => void; level:
   }, [refreshKey]);
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('home.close')} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
+    <BottomSheet onClose={onClose} sheetStyle={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} backdropLabel={t('home.close')}>
         <AppText weight="bold" style={styles.title}>
           {t('profile.visitCode')}
         </AppText>
@@ -68,8 +67,7 @@ export function VisitCodeSheet({ onClose, level }: { onClose: () => void; level:
             {t('home.close')}
           </AppText>
         </Pressable>
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 

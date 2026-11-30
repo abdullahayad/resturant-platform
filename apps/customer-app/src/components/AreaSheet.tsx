@@ -1,21 +1,33 @@
 import { Check, LocateFixed, Search, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type Province } from '../lib/api';
 import { useArea } from '../lib/area';
 import { foldSearchText } from '../lib/searchText';
 import { colors, fonts } from '../theme';
 import { AppText } from './AppText';
+import { BottomSheet, useSheetClose } from './BottomSheet';
 
 // "وين تريد تاكل؟" (as in the design): "Use my current location" always on
 // top, the provinces as tabs (scrolling sideways), the chosen province's
 // areas below - Baghdad's grouped under Rusafa / Karkh - and a search box
 // to jump straight to any area by name.
 export function AreaSheet({ onClose }: { onClose: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  return (
+    <BottomSheet onClose={onClose} sheetStyle={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} backdropLabel={t('home.close')}>
+      <AreaBody onClose={onClose} />
+    </BottomSheet>
+  );
+}
+
+function AreaBody({ onClose: closeNow }: { onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  // Closes with the sheet's slide-down animation.
+  const onClose = useSheetClose(closeNow);
   const { area, setArea, nearMe, locating, setNearMe } = useArea();
   const [query, setQuery] = useState('');
   const [provinces, setProvinces] = useState<Province[] | null>(null);
@@ -105,9 +117,7 @@ export function AreaSheet({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('home.close')} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+    <>
         <AppText weight="bold" style={styles.title}>
           {t('area.title')}
         </AppText>
@@ -117,7 +127,7 @@ export function AreaSheet({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             {!query && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
                 {provinces.map((p) => {
                   const active = !nearMe && p.id === shownId;
                   return (
@@ -171,7 +181,7 @@ export function AreaSheet({ onClose }: { onClose: () => void }) {
               )}
             </View>
 
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
               {matches ? (
                 matches.length ? (
                   matches.map((m) =>
@@ -216,15 +226,14 @@ export function AreaSheet({ onClose }: { onClose: () => void }) {
             </ScrollView>
           </>
         )}
-      </View>
-    </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(31,22,64,0.45)' },
+  // Same height for every province, so the sheet never jumps.
   sheet: {
-    maxHeight: '82%',
+    height: '80%',
     backgroundColor: colors.white,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -234,7 +243,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 21, marginHorizontal: 16 },
   spinner: { marginVertical: 30 },
   flex: { flex: 1 },
+  // Tabs keep their size however long the list below is.
+  tabsScroll: { flexGrow: 0, flexShrink: 0 },
   tabs: { paddingHorizontal: 16, gap: 8 },
+  list: { flex: 1 },
   tab: {
     minWidth: 92,
     height: 42,

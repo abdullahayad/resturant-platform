@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -22,6 +21,7 @@ import { api, type BudgetDish, type DiscoverQuery, type DiscoverSort, type Named
 import { useHealthyMode } from '../../src/lib/healthyMode';
 import { useArea } from '../../src/lib/area';
 import { colors, fonts, TAB_BAR_SPACE } from '../../src/theme';
+import { BottomSheet } from '../../src/components/BottomSheet';
 
 const SEARCH_DELAY_MS = 350;
 const SORTS: DiscoverSort[] = ['recommended', 'rating', 'newest'];
@@ -381,9 +381,7 @@ export default function ExploreScreen() {
       />
       )}
 
-      <Modal visible={sortOpen} transparent animationType="slide" onRequestClose={() => setSortOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setSortOpen(false)} accessibilityLabel={t('home.close')} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
+      <BottomSheet visible={sortOpen} onClose={() => setSortOpen(false)} sheetStyle={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} backdropLabel={t('home.close')}>
           <AppText weight="bold" style={styles.sheetTitle}>
             {t('explore.sortBy')}
           </AppText>
@@ -404,8 +402,7 @@ export default function ExploreScreen() {
               {sort === s && <Check size={20} color={colors.orange} strokeWidth={2.6} />}
             </Pressable>
           ))}
-        </View>
-      </Modal>
+      </BottomSheet>
     </SafeAreaView>
   );
 }

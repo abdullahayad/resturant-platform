@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Image,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -38,6 +37,7 @@ import { useHealthyMode } from '../../src/lib/healthyMode';
 import { useAuth } from '../../src/lib/auth';
 import { formatIqd } from '../../src/lib/format';
 import { colors, TAB_BAR_SPACE } from '../../src/theme';
+import { BottomSheet } from '../../src/components/BottomSheet';
 
 // Home shows 9 moods; the 10th tile opens all of them (matches the admin
 // portal's Customer Moods page, which explains the same rule).
@@ -770,9 +770,7 @@ export default function HomeScreen() {
 
       {areaOpen && <AreaSheet onClose={() => setAreaOpen(false)} />}
 
-      <Modal visible={allOpen} transparent animationType="slide" onRequestClose={() => setAllOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setAllOpen(false)} accessibilityLabel={t('home.close')} />
-        <View style={styles.sheet}>
+      <BottomSheet visible={allOpen} onClose={() => setAllOpen(false)} sheetStyle={styles.sheet} backdropLabel={t('home.close')}>
           <AppText weight="bold" style={styles.sheetTitle}>
             {t('home.allMoods')}
           </AppText>
@@ -790,8 +788,7 @@ export default function HomeScreen() {
               );
             })}
           </ScrollView>
-        </View>
-      </Modal>
+      </BottomSheet>
     </SafeAreaView>
   );
 }
