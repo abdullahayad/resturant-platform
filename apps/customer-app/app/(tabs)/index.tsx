@@ -413,24 +413,6 @@ export default function HomeScreen() {
       >
         <RamadanCard />
 
-        {healthyOnly && (
-          <View style={styles.healthyBanner}>
-            <View style={styles.healthyBannerIcon}>
-              <Leaf size={22} color={colors.white} />
-            </View>
-            <View style={styles.flexOne}>
-              <AppText weight="bold" style={styles.healthyBannerTitle}>
-                {t('home.healthyOnTitle')}
-              </AppText>
-              <AppText style={styles.healthyBannerText}>{t('home.healthyOnText')}</AppText>
-            </View>
-            <Pressable onPress={() => setHealthyOnly(false)} hitSlop={8} accessibilityRole="button">
-              <AppText weight="bold" style={styles.healthyBannerOff}>
-                {t('home.healthyOff')}
-              </AppText>
-            </Pressable>
-          </View>
-        )}
 
         {!healthyOnly && banners.length > 0 && (
           <ScrollView
@@ -917,27 +899,6 @@ const styles = StyleSheet.create({
   headerLeaf: { position: 'absolute', top: -34, end: -40 },
   quickChipHealthy: { borderColor: '#CFE6D6' },
   flexOne: { flex: 1 },
-  healthyBanner: {
-    marginHorizontal: 16,
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 20,
-    backgroundColor: colors.green,
-  },
-  healthyBannerIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  healthyBannerTitle: { fontSize: 15.5, color: colors.white },
-  healthyBannerText: { fontSize: 12.5, color: '#DDF1E3', marginTop: 1 },
-  healthyBannerOff: { fontSize: 13, color: colors.white, textDecorationLine: 'underline' },
   stickyBar: { backgroundColor: colors.peach, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
   quickScroll: { flexGrow: 0 },
   quickRow: { gap: 8 },
