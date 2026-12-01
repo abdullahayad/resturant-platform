@@ -8,6 +8,10 @@ export const colors = {
   blueTint: '#E6EDFC',
   green: '#2F7D45',
   greenTint: '#E3F1E6',
+  // Healthy mode: the green look of Home and the tab bar.
+  healthyBg: '#D9EFDF',
+  healthyPage: '#F3F9F4',
+  healthyLeaf: '#B9DFC4',
   red: '#B42318',
   background: '#FFFFFF',
   surface: '#F5F2EC',

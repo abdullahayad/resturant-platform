@@ -45,7 +45,12 @@
     "topPicks": "Explore top picks",
     "allRestaurants": "All restaurants ({{count}})",
     "allSeen": "You have seen them all",
-    "backToTop": "Back to top"
+    "backToTop": "Back to top",
+    "searchHintHealthy": "Healthy places and dishes…",
+    "healthyOnTitle": "Healthy mode is on",
+    "healthyOnText": "Only places and dishes with the LiGETA Healthy tag",
+    "healthyOff": "Turn off",
+    "allHealthy": "Healthy restaurants ({{count}})"
   },
   "explore": {
     "search": "Search",

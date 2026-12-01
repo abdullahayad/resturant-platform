@@ -45,7 +45,12 @@
     "topPicks": "اختيارات مميزة",
     "allRestaurants": "كل المطاعم ({{count}})",
     "allSeen": "شفت كل المطاعم",
-    "backToTop": "ارجع للأعلى"
+    "backToTop": "ارجع للأعلى",
+    "searchHintHealthy": "أماكن وأكلات صحية…",
+    "healthyOnTitle": "الوضع الصحي شغّال",
+    "healthyOnText": "بس الأماكن والأكلات اللي عليها علامة ليكيته الصحية",
+    "healthyOff": "إيقاف",
+    "allHealthy": "المطاعم الصحية ({{count}})"
   },
   "explore": {
     "search": "بحث",

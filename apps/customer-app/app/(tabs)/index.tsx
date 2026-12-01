@@ -278,8 +278,13 @@ export default function HomeScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-        <View style={styles.header}>
+    <SafeAreaView style={[styles.safe, healthyOnly && styles.safeHealthy]} edges={['top']}>
+        <View style={[styles.header, healthyOnly && styles.headerHealthy]}>
+          {healthyOnly && (
+            <View style={styles.headerLeaf} pointerEvents="none">
+              <Leaf size={150} color={colors.healthyLeaf} strokeWidth={1.2} />
+            </View>
+          )}
           <View style={styles.headerTop}>
           <Pressable
             style={styles.location}
@@ -332,10 +337,10 @@ export default function HomeScreen() {
         </View>
 
         {/* Fixed at the top: search + quick filters. */}
-        <View style={styles.stickyBar}>
+        <View style={[styles.stickyBar, healthyOnly && styles.headerHealthy]}>
           <Pressable style={styles.search} onPress={() => router.push('/explore')} accessibilityRole="search">
-            <Search size={20} color={colors.orange} strokeWidth={2.2} />
-            <AppText style={styles.searchHint}>{t('home.searchHint')}</AppText>
+            <Search size={20} color={healthyOnly ? colors.green : colors.orange} strokeWidth={2.2} />
+            <AppText style={styles.searchHint}>{healthyOnly ? t('home.searchHintHealthy') : t('home.searchHint')}</AppText>
           </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quickScroll} contentContainerStyle={styles.quickRow}>
             {[
@@ -384,7 +389,7 @@ export default function HomeScreen() {
             ].map((c) => (
               <Pressable
                 key={c.key}
-                style={[styles.quickChip, c.active && (c.key === 'healthy' ? styles.quickChipGreen : styles.quickChipActive)]}
+                style={[styles.quickChip, healthyOnly && styles.quickChipHealthy, c.active && (c.key === 'healthy' || healthyOnly ? styles.quickChipGreen : styles.quickChipActive)]}
                 onPress={c.onPress}
                 accessibilityRole="button"
                 accessibilityState={{ selected: c.active }}
@@ -402,13 +407,32 @@ export default function HomeScreen() {
         ref={scrollRef}
         onScroll={onScroll}
         scrollEventThrottle={200}
-        style={styles.scrollView}
+        style={[styles.scrollView, healthyOnly && styles.scrollHealthy]}
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.orange} />}
       >
         <RamadanCard />
 
-        {banners.length > 0 && (
+        {healthyOnly && (
+          <View style={styles.healthyBanner}>
+            <View style={styles.healthyBannerIcon}>
+              <Leaf size={22} color={colors.white} />
+            </View>
+            <View style={styles.flexOne}>
+              <AppText weight="bold" style={styles.healthyBannerTitle}>
+                {t('home.healthyOnTitle')}
+              </AppText>
+              <AppText style={styles.healthyBannerText}>{t('home.healthyOnText')}</AppText>
+            </View>
+            <Pressable onPress={() => setHealthyOnly(false)} hitSlop={8} accessibilityRole="button">
+              <AppText weight="bold" style={styles.healthyBannerOff}>
+                {t('home.healthyOff')}
+              </AppText>
+            </Pressable>
+          </View>
+        )}
+
+        {!healthyOnly && banners.length > 0 && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -439,10 +463,12 @@ export default function HomeScreen() {
           </ScrollView>
         )}
 
+        {!healthyOnly && (
         <AppText weight="bold" style={styles.sectionTitle}>
           {t('home.moodTitle')}
         </AppText>
-        {failed && moods === null ? (
+        )}
+        {healthyOnly ? null : failed && moods === null ? (
           <AppText style={styles.error}>{t('home.moodsError')}</AppText>
         ) : (
           <View style={styles.grid}>
@@ -468,12 +494,12 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {cuisines.length > 0 && (
+        {!healthyOnly && cuisines.length > 0 && (
           <AppText weight="bold" style={styles.sectionTitle}>
             {t('home.topPicks')}
           </AppText>
         )}
-        {cuisines.length > 0 && (
+        {!healthyOnly && cuisines.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cuisineRow}>
             {cuisines.map((c) => (
               <Pressable
@@ -562,7 +588,7 @@ export default function HomeScreen() {
           </View>
         )}
 
-        <SurpriseMe />
+        {!healthyOnly && <SurpriseMe />}
 
         {healthy.length > 0 && (
           <>
@@ -666,7 +692,7 @@ export default function HomeScreen() {
           </>
         )}
 
-        {critics.length > 0 && (
+        {!healthyOnly && critics.length > 0 && (
           <>
             <AppText weight="bold" style={styles.sectionTitle}>
               {t('home.critics')}
@@ -700,7 +726,7 @@ export default function HomeScreen() {
           </>
         )}
 
-        {chefs.length > 0 && (
+        {!healthyOnly && chefs.length > 0 && (
           <>
             <AppText weight="bold" style={styles.sectionTitle}>
               {t('home.chefs')}
@@ -735,7 +761,7 @@ export default function HomeScreen() {
             {all && all.items.length > 0 && (
           <View>
             <AppText weight="bold" style={styles.sectionTitle}>
-              {t('home.allRestaurants', { count: all.total })}
+              {healthyOnly ? t('home.allHealthy', { count: all.total }) : t('home.allRestaurants', { count: all.total })}
             </AppText>
             <View style={styles.allList}>
               {all.items.map((r) => (
@@ -800,6 +826,7 @@ const styles = StyleSheet.create({
   // loaded. The colour sits on the scroll view itself (screen-sized).
   scrollView: { flex: 1, backgroundColor: colors.background },
   scroll: { flexGrow: 1 },
+  scrollHealthy: { backgroundColor: colors.healthyPage },
   header: { backgroundColor: colors.peach, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   location: { alignSelf: 'flex-start', minHeight: 44, flexShrink: 1 },
@@ -885,6 +912,32 @@ const styles = StyleSheet.create({
   healthyPillText: { fontSize: 13.5, color: colors.green },
   healthySwitch: { transform: [{ scale: 0.85 }] },
   suggestRow: { paddingHorizontal: 16, gap: 12 },
+  safeHealthy: { backgroundColor: colors.healthyBg },
+  headerHealthy: { backgroundColor: colors.healthyBg, overflow: 'hidden' },
+  headerLeaf: { position: 'absolute', top: -34, end: -40 },
+  quickChipHealthy: { borderColor: '#CFE6D6' },
+  flexOne: { flex: 1 },
+  healthyBanner: {
+    marginHorizontal: 16,
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 20,
+    backgroundColor: colors.green,
+  },
+  healthyBannerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  healthyBannerTitle: { fontSize: 15.5, color: colors.white },
+  healthyBannerText: { fontSize: 12.5, color: '#DDF1E3', marginTop: 1 },
+  healthyBannerOff: { fontSize: 13, color: colors.white, textDecorationLine: 'underline' },
   stickyBar: { backgroundColor: colors.peach, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
   quickScroll: { flexGrow: 0 },
   quickRow: { gap: 8 },

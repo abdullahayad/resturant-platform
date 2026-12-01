@@ -2,6 +2,7 @@ import type { TabTriggerSlotProps } from 'expo-router/ui';
 import type { LucideIcon } from 'lucide-react-native';
 import type { Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useHealthyMode } from '../lib/healthyMode';
 import { colors } from '../theme';
 import { AppText } from './AppText';
 
@@ -15,14 +16,15 @@ type Props = TabTriggerSlotProps & {
 // One item of the floating bottom bar - the active tab sits in a soft
 // peach pill, like the design canvas.
 export function TabButton({ icon: Icon, label, badge, isFocused, ...props }: Props) {
-  const color = isFocused ? colors.orangeDark : colors.mutedIcon;
+  const { healthy } = useHealthyMode();
+  const color = isFocused ? (healthy ? colors.green : colors.orangeDark) : colors.mutedIcon;
   return (
     <Pressable
       {...props}
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
       accessibilityLabel={label}
-      style={[styles.button, isFocused && styles.active]}
+      style={[styles.button, isFocused && (healthy ? styles.activeHealthy : styles.active)]}
     >
       {badge && (
         <View style={styles.badge}>
@@ -42,6 +44,7 @@ export function TabButton({ icon: Icon, label, badge, isFocused, ...props }: Pro
 const styles = StyleSheet.create({
   button: { width: 64, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', gap: 2 },
   active: { backgroundColor: colors.peach },
+  activeHealthy: { backgroundColor: colors.healthyBg },
   label: { fontSize: 11 },
   badge: {
     position: 'absolute',
