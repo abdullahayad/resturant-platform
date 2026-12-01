@@ -34,6 +34,7 @@ import {
 } from '../../src/lib/api';
 import { useArea } from '../../src/lib/area';
 import { useHealthyMode } from '../../src/lib/healthyMode';
+import { markLaunchReady } from '../../src/lib/launchGate';
 import { useAuth } from '../../src/lib/auth';
 import { formatIqd } from '../../src/lib/format';
 import { colors, TAB_BAR_SPACE } from '../../src/theme';
@@ -59,6 +60,7 @@ export default function HomeScreen() {
   const [chefs, setChefs] = useState<Chef[]>([]);
   const [critics, setCritics] = useState<Critic[]>([]);
   const [areaOpen, setAreaOpen] = useState(false);
+  const [bannersDone, setBannersDone] = useState(false);
   const { area, nearMe, point, setNearMe } = useArea();
   const { healthy: healthyOnly, setHealthy: setHealthyOnly } = useHealthyMode();
   // "Suggested for you": places in the chosen area (nearest first with My
@@ -117,6 +119,12 @@ export default function HomeScreen() {
       cancelled = true;
     };
   }, [area, point, healthyOnly]);
+  // App start: the logo stays until Home's main rows are in (or failed),
+  // then fades out to show Home complete.
+  useEffect(() => {
+    if ((moods !== null || failed) && suggested !== null && all !== null && bannersDone) markLaunchReady();
+  }, [moods, failed, suggested, all, bannersDone]);
+
   const loadMore = async () => {
     if (!all || loadingMore || all.items.length >= all.total) return;
     setLoadingMore(true);
@@ -203,7 +211,9 @@ export default function HomeScreen() {
           if (!cancelled) set(value);
         })
         .catch(() => {});
-    keep(api.homeBanners(), setBanners);
+    keep(api.homeBanners(), setBanners).finally(() => {
+      if (!cancelled) setBannersDone(true);
+    });
     keep(api.cuisines(), setCuisines);
     keep(api.chefs(), setChefs);
     keep(api.critics(), setCritics);

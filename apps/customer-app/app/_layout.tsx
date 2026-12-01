@@ -16,6 +16,7 @@ import { SystemBarShade } from '../src/components/SystemBarShade';
 import { UpdateGate } from '../src/components/UpdateGate';
 import { AreaProvider } from '../src/lib/area';
 import { HealthyProvider } from '../src/lib/healthyMode';
+import { LaunchOverlay } from '../src/lib/launchGate';
 import { openFromNotification } from '../src/lib/push';
 import { AuthProvider } from '../src/lib/auth';
 import { SavedProvider } from '../src/lib/saved';
@@ -99,6 +100,7 @@ function RootLayout() {
       </Stack>
       <SystemBarShade />
       <UpdateGate />
+      <LaunchOverlay />
       </SavedProvider>
       </HealthyProvider>
       </AreaProvider>

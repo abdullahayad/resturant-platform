@@ -10,6 +10,7 @@ import { api, ApiError } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { isIraqiMobile } from '../src/lib/format';
 import { markWelcomeSeen } from '../src/lib/welcome';
+import { markLaunchReady } from '../src/lib/launchGate';
 import { colors, fonts } from '../src/theme';
 
 // Sign in with a 6-digit code sent on WhatsApp - no password. A new number
@@ -26,6 +27,10 @@ export default function LoginScreen() {
   // been seen and won't come back.
   useEffect(() => {
     if (welcome) return markWelcomeSeen;
+  }, [welcome]);
+  // The first-launch Welcome shows straight after the logo.
+  useEffect(() => {
+    if (welcome) markLaunchReady();
   }, [welcome]);
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
