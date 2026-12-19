@@ -282,7 +282,32 @@
     "criticsFollowing": "Critics I follow ({{n}})",
     "statFollowing": "Following",
     "statVisits": "Verified visits",
-    "statReviews": "Reviews"
+    "statReviews": "Reviews",
+    "levelNames": {
+      "1": "Newcomer",
+      "2": "Explorer",
+      "3": "Taster",
+      "4": "Critic",
+      "5": "Top critic"
+    },
+    "levelOf": "My level · {{n}} of {{total}}",
+    "followingTitle": "Restaurants I follow",
+    "manageAll": "Manage all",
+    "showLess": "Show less",
+    "toCritic": "Left to become a Critic, so people can follow you:",
+    "off": "Off",
+    "onlyVerified": "Only verified visits count: a booking confirmed by the restaurant, or staff scanning your code.",
+    "criticsTitle": "Critics I follow",
+    "starTag": "Star · {{n}}",
+    "criticTag": "Critic · {{n}}",
+    "upcoming_one": "1 upcoming",
+    "upcoming_other": "{{count}} upcoming",
+    "myRewards": "My rewards",
+    "rewardsReady_one": "1 ready",
+    "rewardsReady_other": "{{count}} ready",
+    "noRewards": "No stamp cards yet. Visit a restaurant with a stamp card and show your visit code.",
+    "publicLocked": "Unlocks at Level 4 (Critic). Until then your profile is private.",
+    "previewPublic": "Preview my public page"
   },
   "healthy": {
     "tag": "🌿 Healthy"
