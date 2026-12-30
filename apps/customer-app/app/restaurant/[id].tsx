@@ -57,7 +57,8 @@ const SECTIONS: Section[] = ['menu', 'photos', 'reviews', 'info'];
 const WEB_PAGE = 'https://api.ligeta.app/restaurant/';
 
 export default function RestaurantScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // rate=1: opened from a table QR code - go straight to the star rating.
+  const { id, rate } = useLocalSearchParams<{ id: string; rate?: string }>();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { days, timeLabel } = useDateLabels();
@@ -74,6 +75,7 @@ export default function RestaurantScreen() {
   const [section, setSection] = useState<Section>('menu');
   // Quick rating: the star tapped on the page (the sheet opens on it).
   const [quickRate, setQuickRate] = useState<number | null>(null);
+  const [rateAsked, setRateAsked] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
   const [booking, setBooking] = useState<EventItem | null>(null);
   // Events already booked open that booking instead of a new one.
@@ -131,6 +133,17 @@ export default function RestaurantScreen() {
       cancelled = true;
     };
   }, [id, status]);
+
+  // Decided once, as soon as we know whether the customer is signed in.
+  const [rateNeedsLogin, setRateNeedsLogin] = useState(false);
+  if (rate === '1' && !rateAsked && status !== 'loading') {
+    setRateAsked(true);
+    if (status === 'signedIn') setQuickRate(0);
+    else setRateNeedsLogin(true);
+  }
+  useEffect(() => {
+    if (rateNeedsLogin) router.push('/login');
+  }, [rateNeedsLogin]);
 
   // Follow needs an account (the restaurant counts followers, and later
   // sends them its offers) - signed-out customers are taken to sign in.

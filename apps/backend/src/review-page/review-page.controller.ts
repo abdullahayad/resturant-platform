@@ -16,8 +16,25 @@ function fiveStarButtons(starClass: string): string {
     .join('');
 }
 
+// The customer app (package com.ligeta.app, link scheme ligeta://). Its
+// store pages are set on the server (Render) once the app is public:
+// CUSTOMER_APP_ANDROID_URL / CUSTOMER_APP_IOS_URL. Until then a phone
+// without the app simply stays on this page and rates here.
+const CUSTOMER_APP_PACKAGE = 'com.ligeta.app';
+
+export function appLinks(restaurantId: string) {
+  return {
+    android: process.env.CUSTOMER_APP_ANDROID_URL?.trim() || '',
+    ios: process.env.CUSTOMER_APP_IOS_URL?.trim() || '',
+    // Opens the app straight on this place's star rating.
+    deepLink: `ligeta://restaurant/${encodeURIComponent(restaurantId)}?rate=1`,
+    package: CUSTOMER_APP_PACKAGE,
+  };
+}
+
 function renderPage(restaurantId: string, nonce: string): string {
   const safeId = encodeURIComponent(restaurantId);
+  const links = appLinks(restaurantId);
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -175,6 +192,12 @@ function renderPage(restaurantId: string, nonce: string): string {
     margin-top: 20px;
   }
   .btn:disabled { opacity: 0.5; cursor: default; }
+  .appBox { margin: 14px 0 6px; padding: 14px; border-radius: 14px; background: #fdf0e6; text-align: center; }
+  .appBox .btn { margin-top: 10px; text-decoration: none; text-align: center; }
+  .appTitle { font-weight: 700; font-size: 15px; }
+  .btnOutline { background: transparent !important; color: #a8470a !important; border: 1.5px solid #c97f2e !important; }
+  .orWeb { margin-top: 10px; font-size: 13px; color: #7a6f60; }
+  @media (prefers-color-scheme: dark) { .appBox { background: #2c2219; } .orWeb { color: #b3a997; } }
   .hint { margin-top: 14px; font-size: 12px; color: #6b6255; text-align: center; line-height: 1.5; }
   .error {
     background: rgba(201,127,46,0.1);
@@ -207,6 +230,14 @@ function renderPage(restaurantId: string, nonce: string): string {
     <form id="form" hidden>
       <img id="logo" class="logo" hidden />
       <h1 id="restaurantName"></h1>
+
+      <div class="appBox" id="appBox" hidden>
+        <div class="appTitle" id="appTitle"></div>
+        <a class="btn" id="openApp" href="#"></a>
+        <a class="btn btnOutline" id="getApp" href="#" hidden></a>
+        <div class="orWeb" id="orWeb"></div>
+      </div>
+
       <p class="sub" id="prompt"></p>
 
       <div class="stars" id="stars">${fiveStarButtons('star')}</div>
@@ -277,9 +308,17 @@ function renderPage(restaurantId: string, nonce: string): string {
       genericError: 'تعذر إرسال التقييم. حاول مرة أخرى.',
       successTitle: 'شكرًا لك!',
       successText: 'تم إرسال تقييمك بنجاح.',
+      appTitle: 'قيّم بلمسة وحدة من تطبيق ليكيته',
+      openApp: 'افتح في التطبيق',
+      getApp: 'حمّل التطبيق',
+      orWeb: 'أو قيّم هنا بدون تطبيق ↓',
     },
     en: {
       loading: 'Loading...',
+      appTitle: 'Rate in one tap with the LiGETA app',
+      openApp: 'Open in the app',
+      getApp: 'Get the app',
+      orWeb: 'Or rate here without the app ↓',
       notFoundTitle: 'Not available',
       notFoundText: 'This restaurant is not currently accepting reviews.',
       prompt: 'How was your visit?',
@@ -370,6 +409,10 @@ function renderPage(restaurantId: string, nonce: string): string {
     el.submitBtn.textContent = s.submit;
     el.successTitle.textContent = s.successTitle;
     el.successText.textContent = s.successText;
+    document.getElementById('appTitle').textContent = s.appTitle;
+    document.getElementById('openApp').textContent = s.openApp;
+    document.getElementById('getApp').textContent = s.getApp;
+    document.getElementById('orWeb').textContent = s.orWeb;
     el.langAr.classList.toggle('active', lang === 'ar');
     el.langEn.classList.toggle('active', lang === 'en');
     if (restaurantData) {
@@ -537,6 +580,43 @@ function renderPage(restaurantId: string, nonce: string): string {
 
   applyLanguage();
 
+  var LINKS = ${JSON.stringify(links).replace(/</g, "\\u003c")};
+  var ua = navigator.userAgent || '';
+  var isAndroid = /Android/i.test(ua);
+  var isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+  var webOnly = /[?&]web=1/.test(location.search);
+  var here = location.origin + location.pathname;
+
+  function setupAppBox() {
+    if (!isAndroid && !isIos) return; // computers: just the web form
+    var box = document.getElementById('appBox');
+    var openApp = document.getElementById('openApp');
+    var getApp = document.getElementById('getApp');
+    var store = isAndroid ? LINKS.android : LINKS.ios;
+    var openHref;
+    if (isAndroid) {
+      // Chrome opens the app if it is installed; if not, it goes to the
+      // fallback: the Play Store once the app is public, otherwise back
+      // to this page in web mode (so there is never a loop).
+      var fallback = store || here + '?web=1';
+      openHref = 'intent://' + LINKS.deepLink.replace('ligeta://', '') +
+        '#Intent;scheme=ligeta;package=' + LINKS.package +
+        ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
+    } else {
+      openHref = LINKS.deepLink;
+    }
+    openApp.href = openHref;
+    if (store) {
+      getApp.href = store;
+      getApp.hidden = false;
+    }
+    box.hidden = false;
+    // Android: try the app straight away (the store if it isn't installed).
+    if (isAndroid && !webOnly) {
+      try { location.href = openHref; } catch (e) {}
+    }
+  }
+
   fetch('/v1/restaurants/' + restaurantId + '/review-info')
     .then(function (res) {
       if (!res.ok) throw new Error('not found');
@@ -551,6 +631,7 @@ function renderPage(restaurantId: string, nonce: string): string {
       }
       applyLanguage();
       el.form.hidden = false;
+      setupAppBox();
     })
     .catch(function () {
       el.loading.hidden = true;
