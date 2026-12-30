@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { MasterDataService } from './master-data.service';
-import { CreateMasterDataItemDto, UpdateMasterDataItemDto } from './dto/master-data-item.dto';
+import { CreateMasterDataItemDto, FoodCategoryDto, UpdateFoodCategoryDto, UpdateMasterDataItemDto } from './dto/master-data-item.dto';
 import {
   CreateDistrictDto,
   CreateProvinceDto,
@@ -75,12 +75,12 @@ export class MasterDataController {
   }
   @UseGuards(AdminAuthGuard)
   @Post('admin/food-categories')
-  createFoodCategory(@Body() dto: CreateMasterDataItemDto) {
+  createFoodCategory(@Body() dto: FoodCategoryDto) {
     return this.masterData.createFoodCategory(dto);
   }
   @UseGuards(AdminAuthGuard)
   @Patch('admin/food-categories/:id')
-  updateFoodCategory(@Param('id') id: string, @Body() dto: UpdateMasterDataItemDto) {
+  updateFoodCategory(@Param('id') id: string, @Body() dto: UpdateFoodCategoryDto) {
     return this.masterData.updateFoodCategory(id, dto);
   }
   @UseGuards(AdminAuthGuard)

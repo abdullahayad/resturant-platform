@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import type { CreateMasterDataItemDto, UpdateMasterDataItemDto } from './dto/master-data-item.dto';
+import type { CreateMasterDataItemDto, FoodCategoryDto, UpdateFoodCategoryDto, UpdateMasterDataItemDto } from './dto/master-data-item.dto';
 import type {
   CreateDistrictDto,
   CreateProvinceDto,
@@ -105,10 +105,13 @@ export class MasterDataService {
   allFoodCategories() {
     return this.listAll(this.prisma.db.foodCategory);
   }
-  createFoodCategory(dto: CreateMasterDataItemDto) {
-    return this.create(this.prisma.db.foodCategory, dto);
+  async createFoodCategory(dto: FoodCategoryDto) {
+    const { photoUrl, showOnHome, ...base } = dto;
+    const row = await this.create(this.prisma.db.foodCategory, base);
+    if (photoUrl === undefined && showOnHome === undefined) return row;
+    return this.prisma.db.foodCategory.update({ where: { id: (row as { id: string }).id }, data: { photoUrl, showOnHome } });
   }
-  updateFoodCategory(id: string, dto: UpdateMasterDataItemDto) {
+  updateFoodCategory(id: string, dto: UpdateFoodCategoryDto) {
     return this.update(this.prisma.db.foodCategory, id, dto);
   }
   deleteFoodCategory(id: string) {

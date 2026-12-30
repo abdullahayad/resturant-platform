@@ -617,6 +617,9 @@ export interface MasterDataItemFull {
   sortOrder: number
   isActive: boolean
   icon?: string | null
+  // Food categories only: the Home cuisine circle.
+  photoUrl?: string | null
+  showOnHome?: boolean
 }
 
 export interface MasterDataItemPayload {
@@ -625,6 +628,8 @@ export interface MasterDataItemPayload {
   sortOrder?: number
   icon?: string
   isActive?: boolean
+  photoUrl?: string | null
+  showOnHome?: boolean
 }
 
 export type FeaturedStatus = 'PENDING' | 'APPROVED' | 'REJECTED'

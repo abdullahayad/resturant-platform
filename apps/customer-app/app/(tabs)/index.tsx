@@ -61,7 +61,7 @@ export default function HomeScreen() {
   const [critics, setCritics] = useState<Critic[]>([]);
   const [areaOpen, setAreaOpen] = useState(false);
   const [bannersDone, setBannersDone] = useState(false);
-  const { area, nearMe, point, setNearMe } = useArea();
+  const { area, nearMe, point, place, setNearMe } = useArea();
   const { healthy: healthyOnly, setHealthy: setHealthyOnly } = useHealthyMode();
   // "Suggested for you": places in the chosen area (nearest first with My
   // location), only Healthy-tagged ones while the صحي switch is on.
@@ -231,14 +231,14 @@ export default function HomeScreen() {
   const name = (m: Mood) => (i18n.language === 'ar' ? m.nameAr : m.nameEn);
   const ar = i18n.language === 'ar';
   const areaTitle = nearMe
-    ? t('area.myLocation')
+    ? (place?.title ?? t('area.myLocation'))
     : area
     ? ar
       ? (area.districtNameAr ?? area.provinceNameAr)
       : (area.districtNameEn ?? area.provinceNameEn)
     : t('home.everywhere');
   const areaSubtitle = nearMe
-    ? t('area.myLocationHint')
+    ? (place?.subtitle ?? t('area.myLocationHint'))
     : area
     ? area.districtId
       ? ar
@@ -455,6 +455,46 @@ export default function HomeScreen() {
           </ScrollView>
         )}
 
+        {/* Cuisine circles, as in the design: All first, then the ones the
+            admin switched on (Master Data > Food Categories), photo or emoji. */}
+        {!healthyOnly && cuisines.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cuisineRow}>
+            <Pressable
+              style={styles.cuisine}
+              onPress={() => router.push('/explore')}
+              accessibilityRole="button"
+              accessibilityLabel={t('home.allCuisines')}
+            >
+              <View style={[styles.cuisinePhoto, styles.cuisineNoPhoto, styles.cuisineAll]}>
+                <AppText style={styles.cuisineIcon}>🍽️</AppText>
+              </View>
+              <AppText weight="bold" style={[styles.cuisineName, styles.cuisineAllName]} numberOfLines={1}>
+                {t('home.allCuisines')}
+              </AppText>
+            </Pressable>
+            {cuisines.map((c, i) => (
+              <Pressable
+                key={c.id}
+                style={styles.cuisine}
+                onPress={() => router.push({ pathname: '/explore', params: { cuisines: c.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={ar ? c.nameAr : c.nameEn}
+              >
+                {c.photoUrl ? (
+                  <Image source={{ uri: c.photoUrl }} style={styles.cuisinePhoto} />
+                ) : (
+                  <View style={[styles.cuisinePhoto, styles.cuisineNoPhoto, { backgroundColor: TILE_COLORS[i % TILE_COLORS.length] }]}>
+                    <AppText style={styles.cuisineIcon}>{c.icon ?? '🍽️'}</AppText>
+                  </View>
+                )}
+                <AppText weight="semibold" style={styles.cuisineName} numberOfLines={1}>
+                  {ar ? c.nameAr : c.nameEn}
+                </AppText>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+
         {!healthyOnly && (
         <AppText weight="bold" style={styles.sectionTitle}>
           {t('home.moodTitle')}
@@ -486,36 +526,6 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {!healthyOnly && cuisines.length > 0 && (
-          <AppText weight="bold" style={styles.sectionTitle}>
-            {t('home.topPicks')}
-          </AppText>
-        )}
-        {!healthyOnly && cuisines.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cuisineRow}>
-            {cuisines.map((c) => (
-              <Pressable
-                key={c.id}
-                style={styles.cuisine}
-                onPress={() => router.push({ pathname: '/explore', params: { cuisines: c.id } })}
-                accessibilityRole="button"
-                accessibilityLabel={ar ? c.nameAr : c.nameEn}
-              >
-                {c.photoUrl ? (
-                  <Image source={{ uri: c.photoUrl }} style={styles.cuisinePhoto} />
-                ) : (
-                  <View style={[styles.cuisinePhoto, styles.cuisineNoPhoto]}>
-                    <AppText style={styles.cuisineIcon}>{c.icon ?? '🍽️'}</AppText>
-                  </View>
-                )}
-                <AppText weight="semibold" style={styles.cuisineName} numberOfLines={1}>
-                  {c.icon && c.photoUrl ? `${c.icon} ` : ''}
-                  {ar ? c.nameAr : c.nameEn}
-                </AppText>
-              </Pressable>
-            ))}
-          </ScrollView>
-        )}
 
         {suggested !== null && suggested.length > 0 && (
           <View>
@@ -861,6 +871,8 @@ const styles = StyleSheet.create({
   cuisineNoPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.peach },
   cuisineIcon: { fontSize: 32, lineHeight: 40 },
   cuisineName: { fontSize: 12, textAlign: 'center' },
+  cuisineAll: { borderWidth: 2, borderColor: colors.orange },
+  cuisineAllName: { color: colors.orangeDark },
   chef: { width: 96, alignItems: 'center', gap: 4 },
   critic: { width: 92, alignItems: 'center', gap: 4 },
   criticAvatar: {

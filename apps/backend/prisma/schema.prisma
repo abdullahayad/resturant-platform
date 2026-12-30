@@ -150,14 +150,18 @@ model BusinessType {
 }
 
 model FoodCategory {
-  id        String   @id @default(uuid())
-  nameEn    String
-  nameAr    String
-  icon      String? // emoji shown on the customer app's cuisine row
-  isActive  Boolean  @default(true)
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(uuid())
+  nameEn     String
+  nameAr     String
+  icon       String? // emoji shown on the customer app's cuisine row
+  // Admin-chosen photo for the Home cuisine circle (wins over the emoji).
+  photoUrl   String?
+  // Shown as a circle on the customer app's Home.
+  showOnHome Boolean  @default(true)
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   restaurants RestaurantFoodCategory[]
 

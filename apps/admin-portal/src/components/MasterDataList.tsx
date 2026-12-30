@@ -3,7 +3,7 @@ import { api, UnauthorizedError, type MasterDataItemFull, type MasterDataKind } 
 import { useNavigate } from 'react-router-dom'
 import { EmojiPicker } from '@/components/EmojiPicker'
 
-const emptyForm = { nameEn: '', nameAr: '', sortOrder: 0, icon: '' }
+const emptyForm = { nameEn: '', nameAr: '', sortOrder: 0, icon: '', photoUrl: '', showOnHome: true }
 
 interface MasterDataListProps {
   kind: MasterDataKind
@@ -11,6 +11,10 @@ interface MasterDataListProps {
 }
 
 export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
+  // Food categories are the customer app's Home cuisine circles: they also
+  // take a photo (wins over the emoji) and a Show on Home switch.
+  const homeCircle = kind === 'food-categories'
+  const [uploading, setUploading] = useState(false)
   const navigate = useNavigate()
   const [items, setItems] = useState<MasterDataItemFull[]>([])
   const [loading, setLoading] = useState(true)
@@ -39,7 +43,14 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
 
   const startEdit = (item: MasterDataItemFull) => {
     setEditingId(item.id)
-    setForm({ nameEn: item.nameEn, nameAr: item.nameAr, sortOrder: item.sortOrder, icon: item.icon ?? '' })
+    setForm({
+      nameEn: item.nameEn,
+      nameAr: item.nameAr,
+      sortOrder: item.sortOrder,
+      icon: item.icon ?? '',
+      photoUrl: item.photoUrl ?? '',
+      showOnHome: item.showOnHome ?? true,
+    })
   }
 
   const submit = async () => {
@@ -49,6 +60,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
       nameAr: form.nameAr,
       sortOrder: Number(form.sortOrder) || 0,
       ...(showIcon ? { icon: form.icon || undefined } : {}),
+      ...(homeCircle ? { photoUrl: form.photoUrl || null, showOnHome: form.showOnHome } : {}),
     }
     try {
       if (editingId) {
@@ -62,6 +74,25 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
     } catch {
       setError('Save failed.')
     }
+  }
+
+  const uploadPhoto = async (file: File | undefined) => {
+    if (!file) return
+    setUploading(true)
+    setError(null)
+    try {
+      const { url } = await api.uploadImage(file)
+      setForm((f) => ({ ...f, photoUrl: url }))
+    } catch {
+      setError('Photo upload failed.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const toggleHome = async (item: MasterDataItemFull) => {
+    const updated = await api.updateMasterDataItem(kind, item.id, { nameEn: item.nameEn, nameAr: item.nameAr, showOnHome: !(item.showOnHome ?? true) })
+    setItems((prev) => prev.map((i) => (i.id === item.id ? updated : i)))
   }
 
   const toggleActive = async (item: MasterDataItemFull) => {
@@ -107,6 +138,35 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
             <EmojiPicker value={form.icon} onChange={(icon) => setForm((f) => ({ ...f, icon }))} allowClear />
           )}
         </div>
+        {homeCircle && (
+          <div className="mt-3 flex flex-wrap items-center gap-4 rounded-lg border border-border p-3">
+            <div className="flex items-center gap-3">
+              {form.photoUrl ? (
+                <img src={form.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" />
+              ) : (
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-2xl">{form.icon || '🍽️'}</div>
+              )}
+              <div className="text-xs text-muted-foreground">
+                Home circle: the photo wins over the emoji.
+                <br />
+                No photo and no emoji: a photo from a restaurant serving it.
+              </div>
+            </div>
+            <label className="cursor-pointer rounded-lg border border-border px-3 py-2 text-sm hover:border-primary">
+              {uploading ? 'Uploading…' : form.photoUrl ? 'Change photo' : 'Upload photo'}
+              <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => uploadPhoto(e.target.files?.[0])} />
+            </label>
+            {form.photoUrl && (
+              <button type="button" onClick={() => setForm((f) => ({ ...f, photoUrl: '' }))} className="text-sm text-destructive">
+                Remove photo
+              </button>
+            )}
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={form.showOnHome} onChange={(e) => setForm((f) => ({ ...f, showOnHome: e.target.checked }))} />
+              Show on Home
+            </label>
+          </div>
+        )}
         <div className="mt-3 flex gap-2">
           <button
             onClick={submit}
@@ -127,9 +187,11 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">
+              {homeCircle && <th className="px-4 py-2 font-medium">Circle</th>}
               <th className="px-4 py-2 font-medium">English</th>
               <th className="px-4 py-2 font-medium">Arabic</th>
               <th className="px-4 py-2 font-medium">Order</th>
+              {homeCircle && <th className="px-4 py-2 font-medium">Home</th>}
               <th className="px-4 py-2 font-medium">Status</th>
               <th className="px-4 py-2 font-medium">Actions</th>
             </tr>
@@ -137,9 +199,32 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
           <tbody>
             {items.map((item) => (
               <tr key={item.id} className="border-b border-border last:border-0">
+                {homeCircle && (
+                  <td className="px-4 py-2">
+                    {item.photoUrl ? (
+                      <img src={item.photoUrl} alt="" className="h-9 w-9 rounded-full object-cover" />
+                    ) : (
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-lg">{item.icon || '—'}</div>
+                    )}
+                  </td>
+                )}
                 <td className="px-4 py-2">{item.nameEn}</td>
                 <td className="px-4 py-2">{item.nameAr}</td>
                 <td className="px-4 py-2 text-muted-foreground">{item.sortOrder}</td>
+                {homeCircle && (
+                  <td className="px-4 py-2">
+                    <button
+                      onClick={() => toggleHome(item)}
+                      className={
+                        item.showOnHome ?? true
+                          ? 'rounded-full bg-primary/15 px-2.5 py-1 text-xs text-primary'
+                          : 'rounded-full bg-secondary px-2.5 py-1 text-xs text-muted-foreground'
+                      }
+                    >
+                      {item.showOnHome ?? true ? 'On Home' : 'Hidden'}
+                    </button>
+                  </td>
+                )}
                 <td className="px-4 py-2">
                   <button
                     onClick={() => toggleActive(item)}
@@ -164,7 +249,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
             ))}
             {items.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                <td colSpan={homeCircle ? 7 : 5} className="px-4 py-6 text-center text-muted-foreground">
                   No items yet.
                 </td>
               </tr>

@@ -50,7 +50,8 @@
     "healthyOnTitle": "Healthy mode is on",
     "healthyOnText": "Only places and dishes with the LiGETA Healthy tag",
     "healthyOff": "Turn off",
-    "allHealthy": "Healthy restaurants ({{count}})"
+    "allHealthy": "Healthy restaurants ({{count}})",
+    "allCuisines": "All"
   },
   "explore": {
     "search": "Search",

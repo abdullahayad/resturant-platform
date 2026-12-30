@@ -32,6 +32,9 @@ interface AreaState {
   // time the app opens, and only while it's open.
   nearMe: boolean;
   point: Point | null;
+  // The area the phone is in ("Karrada", "Baghdad"), looked up from the
+  // position, for the Home header. Null until found (or where unavailable).
+  place: { title: string; subtitle?: string } | null;
   locating: boolean;
   setNearMe: (on: boolean) => Promise<boolean>;
 }
@@ -42,6 +45,7 @@ export function AreaProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [area, setAreaState] = useState<Area | null>(null);
   const [point, setPoint] = useState<Point | null>(null);
+  const [place, setPlace] = useState<{ title: string; subtitle?: string } | null>(null);
   const [locating, setLocating] = useState(false);
   const busy = useRef(false);
 
@@ -68,6 +72,15 @@ export function AreaProvider({ children }: { children: ReactNode }) {
         const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         const here = { lat: position.coords.latitude, lng: position.coords.longitude };
         setPoint(here);
+        Location.reverseGeocodeAsync({ latitude: here.lat, longitude: here.lng })
+          .then((found) => {
+            const a = found[0];
+            const title = a?.district || a?.subregion || a?.city || a?.region;
+            if (!title) return;
+            const subtitle = a.city && a.city !== title ? a.city : a.region && a.region !== title ? a.region : undefined;
+            setPlace({ title, subtitle: subtitle ?? undefined });
+          })
+          .catch(() => {});
         return here;
       } catch {
         if (ask) Alert.alert(t('explore.locationTitle'), t('explore.locationFailed'));
@@ -108,10 +121,12 @@ export function AreaProvider({ children }: { children: ReactNode }) {
       },
       nearMe: !!point,
       point,
+      place,
       locating,
       setNearMe: async (on) => {
         if (!on) {
           setPoint(null);
+          setPlace(null);
           SecureStore.deleteItemAsync(NEAR_ME_KEY).catch(() => {});
           return true;
         }
@@ -120,7 +135,7 @@ export function AreaProvider({ children }: { children: ReactNode }) {
         return !!here;
       },
     }),
-    [area, point, locating, locate],
+    [area, point, place, locating, locate],
   );
 
   return <AreaContext.Provider value={value}>{children}</AreaContext.Provider>;

@@ -49,3 +49,28 @@ export class UpdateMasterDataItemDto {
   @IsBoolean()
   isActive?: boolean;
 }
+
+
+// Food categories also have the Home cuisine circle: a photo (wins over the
+// emoji) and whether the circle shows at all.
+export class FoodCategoryDto extends CreateMasterDataItemDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  photoUrl?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  showOnHome?: boolean;
+}
+
+export class UpdateFoodCategoryDto extends UpdateMasterDataItemDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  photoUrl?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  showOnHome?: boolean;
+}

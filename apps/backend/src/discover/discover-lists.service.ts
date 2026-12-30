@@ -321,18 +321,20 @@ export class DiscoverListsService {
     return pageOf(items, query.page);
   }
 
-  // Home's cuisine row: every active cuisine that at least one live
-  // restaurant serves, most-served first, each with a real photo (the
-  // cover of a live restaurant serving it) so no one has to upload one.
+  // Home's cuisine circles, set in the admin portal (Master Data > Food
+  // Categories): the ones switched on for Home, in the admin's order. Each
+  // shows the admin's photo, else its emoji, else the cover of a live
+  // restaurant serving it.
   async cuisines() {
     const categories = await this.prisma.db.foodCategory.findMany({
-      where: { isActive: true, restaurants: { some: { restaurant: LIVE_RESTAURANT } } },
+      where: { isActive: true, showOnHome: true },
       orderBy: { sortOrder: 'asc' },
       select: {
         id: true,
         nameEn: true,
         nameAr: true,
         icon: true,
+        photoUrl: true,
         _count: { select: { restaurants: { where: { restaurant: LIVE_RESTAURANT } } } },
         restaurants: {
           where: {
@@ -346,13 +348,11 @@ export class DiscoverListsService {
         },
       },
     });
-    return categories
-      .map(({ _count, restaurants, ...c }) => ({
-        ...c,
-        restaurantCount: _count.restaurants,
-        photoUrl: restaurants[0]?.restaurant.galleryPhotos[0]?.url ?? null,
-      }))
-      .sort((a, b) => b.restaurantCount - a.restaurantCount);
+    return categories.map(({ _count, restaurants, photoUrl, ...c }) => ({
+      ...c,
+      restaurantCount: _count.restaurants,
+      photoUrl: photoUrl ?? (c.icon ? null : (restaurants[0]?.restaurant.galleryPhotos[0]?.url ?? null)),
+    }));
   }
 
   // Home's chefs row ("شيفات ليكيته"): chef profiles of live restaurants,

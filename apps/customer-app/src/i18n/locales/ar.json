@@ -50,7 +50,8 @@
     "healthyOnTitle": "الوضع الصحي شغّال",
     "healthyOnText": "بس الأماكن والأكلات اللي عليها علامة ليكيته الصحية",
     "healthyOff": "إيقاف",
-    "allHealthy": "المطاعم الصحية ({{count}})"
+    "allHealthy": "المطاعم الصحية ({{count}})",
+    "allCuisines": "الكل"
   },
   "explore": {
     "search": "بحث",
