@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, UnauthorizedError, type MasterDataItemFull, type MasterDataKind } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
+import { EmojiPicker } from '@/components/EmojiPicker'
 
 const emptyForm = { nameEn: '', nameAr: '', sortOrder: 0, icon: '' }
 
@@ -103,12 +104,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
             className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm outline-none focus:border-primary"
           />
           {showIcon && (
-            <input
-              value={form.icon}
-              onChange={(e) => setForm((f) => ({ ...f, icon: e.target.value }))}
-              placeholder="Icon (optional)"
-              className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm outline-none focus:border-primary"
-            />
+            <EmojiPicker value={form.icon} onChange={(icon) => setForm((f) => ({ ...f, icon }))} allowClear />
           )}
         </div>
         <div className="mt-3 flex gap-2">

@@ -12,6 +12,7 @@ import {
 } from '@/lib/api'
 import { FilterTabs } from '@/components/FilterTabs'
 import { Switch } from '@/components/Switch'
+import { EmojiPicker } from '@/components/EmojiPicker'
 import { cn } from '@/lib/utils'
 
 const groupLabels: Record<MoodGroup, string> = {
@@ -259,7 +260,7 @@ export function MoodsPage() {
           <div className="text-sm font-semibold text-primary">{editingId ? 'Edit mood' : 'Add mood'}</div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[90px_1fr_1fr_180px]">
-            <input value={form.emoji} onChange={(e) => set('emoji', e.target.value)} placeholder="Emoji" className={cn(inputClass, 'text-center text-lg')} />
+            <EmojiPicker value={form.emoji} onChange={(e) => set('emoji', e)} />
             <input value={form.nameEn} onChange={(e) => set('nameEn', e.target.value)} placeholder="Name (English)" className={inputClass} />
             <input value={form.nameAr} onChange={(e) => set('nameAr', e.target.value)} placeholder="Name (Arabic)" dir="rtl" className={inputClass} />
             <select value={form.group} onChange={(e) => set('group', e.target.value as MoodGroup)} className={inputClass}>
