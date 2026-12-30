@@ -18,6 +18,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../../src/components/AppText';
 import { RamadanCard } from '../../src/components/RamadanCard';
+import { RateRecentVisit } from '../../src/components/RateRecentVisit';
 import { SurpriseMe } from '../../src/components/SurpriseMe';
 import { AreaSheet } from '../../src/components/AreaSheet';
 import { RestaurantCard as RestaurantListCard } from '../../src/components/RestaurantCard';
@@ -422,6 +423,7 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.orange} />}
       >
         <RamadanCard />
+        <RateRecentVisit />
 
 
         {!healthyOnly && banners.length > 0 && (

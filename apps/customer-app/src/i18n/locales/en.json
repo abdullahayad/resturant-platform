@@ -509,5 +509,18 @@
     "button": "Update now",
     "later": "Later",
     "version": "Your version: {{version}}"
+  },
+  "quickRate": {
+    "prompt": "Been here? Tap to rate",
+    "title": "How was {{name}}?",
+    "tap": "Tap a star",
+    "word1": "Bad",
+    "word2": "Okay",
+    "word3": "Good",
+    "word4": "Very good",
+    "word5": "Excellent",
+    "send": "Send rating",
+    "addDetails": "Add words or photos",
+    "thanks": "Thanks for rating!"
   }
 }

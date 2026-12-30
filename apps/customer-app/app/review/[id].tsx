@@ -37,11 +37,12 @@ const CATEGORIES: { key: Category; label: string }[] = [
 // changed right here - and the verified phone number comes from the
 // account too, so no phone field.
 export default function WriteReviewScreen() {
-  const { id, name: restaurantName } = useLocalSearchParams<{ id: string; name?: string }>();
+  const { id, name: restaurantName, rating: preset } = useLocalSearchParams<{ id: string; name?: string; rating?: string }>();
   const { t } = useTranslation();
   const { customer, update } = useAuth();
   const [name, setName] = useState(customer?.name ?? '');
-  const [rating, setRating] = useState(0);
+  // Stars already picked in the quick-rate sheet carry over.
+  const [rating, setRating] = useState(() => Math.min(5, Math.max(0, Number(preset) || 0)));
   const [scores, setScores] = useState<Partial<Record<Category, number>>>({});
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);

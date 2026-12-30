@@ -1,4 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { QuickRateSheet, TapToRate } from '../../src/components/QuickRateSheet';
 import {
   BadgeCheck,
   Bookmark,
@@ -71,6 +72,8 @@ export default function RestaurantScreen() {
   const { refresh: refreshSaved, offlineCopy } = saved;
   const [events, setEvents] = useState<EventItem[]>([]);
   const [section, setSection] = useState<Section>('menu');
+  // Quick rating: the star tapped on the page (the sheet opens on it).
+  const [quickRate, setQuickRate] = useState<number | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const [booking, setBooking] = useState<EventItem | null>(null);
   // Events already booked open that booking instead of a new one.
@@ -371,6 +374,21 @@ export default function RestaurantScreen() {
             </AppText>
           </Pressable>
 
+          <View style={styles.rateBox}>
+            <AppText weight="semibold" style={styles.rateLabel}>
+              {t('quickRate.prompt')}
+            </AppText>
+            <TapToRate
+              onPick={(n) => {
+                if (status !== 'signedIn') {
+                  router.push('/login');
+                  return;
+                }
+                setQuickRate(n);
+              }}
+            />
+          </View>
+
           {stampOffer && (
             <View style={styles.block}>
               <StampCardBox offer={stampOffer} progress={stampProgress} />
@@ -632,6 +650,15 @@ export default function RestaurantScreen() {
         </View>
       </Modal>
 
+      {quickRate != null && (
+        <QuickRateSheet
+          restaurantId={id}
+          restaurantName={name(page)}
+          initial={quickRate}
+          onClose={() => setQuickRate(null)}
+          onRated={() => api.restaurantPage(id).then(setPage).catch(() => {})}
+        />
+      )}
       {reporting && <ReportSheet reviewId={reporting} onClose={() => setReporting(null)} />}
       {booking &&
         (existing ? (
@@ -774,6 +801,18 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   factText: { fontSize: 13.5, color: colors.muted },
   block: { marginTop: 10, gap: 10 },
+  rateBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: colors.peach,
+  },
+  rateLabel: { fontSize: 14.5, flexShrink: 1 },
   follow: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
