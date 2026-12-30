@@ -13,6 +13,7 @@ describe('MasterDataService', () => {
         province: { findUnique: jest.fn() },
         zone: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
         district: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
+        businessType: { findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
       },
     };
 
@@ -144,6 +145,42 @@ describe('MasterDataService', () => {
       expect(prisma.db.zone.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ code: 'K' }) }),
       );
+    });
+  });
+
+  describe('list order', () => {
+    it('saving an item at 0 pushes the others down and renumbers 0, 1, 2', async () => {
+      prisma.db.businessType.findUnique.mockResolvedValue({ id: 'c' });
+      prisma.db.businessType.update.mockResolvedValue({});
+      // Before: a=0, b=1, c=2 (c already saved with its new number 0, still sorted last by the old data).
+      prisma.db.businessType.findMany.mockResolvedValueOnce([
+        { id: 'a', sortOrder: 0 },
+        { id: 'b', sortOrder: 1 },
+        { id: 'c', sortOrder: 2 },
+      ]);
+      await service.updateBusinessType('c', { sortOrder: 0 });
+      const writes = prisma.db.businessType.update.mock.calls.slice(1).map(([a]) => [a.where.id, a.data.sortOrder]);
+      expect(writes).toEqual([
+        ['c', 0],
+        ['a', 1],
+        ['b', 2],
+      ]);
+    });
+
+    it('closes gaps and clamps a too-big position to the end', async () => {
+      prisma.db.businessType.create.mockResolvedValue({ id: 'n' });
+      prisma.db.businessType.findUnique.mockResolvedValue({ id: 'n' });
+      prisma.db.businessType.findMany.mockResolvedValueOnce([
+        { id: 'a', sortOrder: 0 },
+        { id: 'b', sortOrder: 5 },
+        { id: 'n', sortOrder: 99 },
+      ]);
+      await service.createBusinessType({ nameEn: 'N', nameAr: 'ن', sortOrder: 99 });
+      const writes = prisma.db.businessType.update.mock.calls.map(([a]) => [a.where.id, a.data.sortOrder]);
+      expect(writes).toEqual([
+        ['b', 1],
+        ['n', 2],
+      ]);
     });
   });
 });

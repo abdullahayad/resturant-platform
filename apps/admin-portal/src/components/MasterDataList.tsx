@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, UnauthorizedError, type MasterDataItemFull, type MasterDataKind } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import { EmojiPicker } from '@/components/EmojiPicker'
+import { toSquareCirclePhoto } from '@/lib/squareImage'
 
 const emptyForm = { nameEn: '', nameAr: '', sortOrder: 0, icon: '', photoUrl: '', showOnHome: true }
 
@@ -21,12 +22,20 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const editingIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    editingIdRef.current = editingId
+  }, [editingId])
 
   const load = () => {
     setLoading(true)
     api
       .masterData(kind)
-      .then(setItems)
+      .then((rows) => {
+        setItems(rows)
+        // A new item goes to the end unless the admin types another position.
+        setForm((f) => (editingIdRef.current ? f : { ...f, sortOrder: rows.length }))
+      })
       .catch((err) => {
         if (err instanceof UnauthorizedError) navigate('/login', { replace: true })
         else setError('Could not reach the server.')
@@ -37,7 +46,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
   useEffect(load, [kind])
 
   const resetForm = () => {
-    setForm(emptyForm)
+    setForm({ ...emptyForm, sortOrder: items.length })
     setEditingId(null)
   }
 
@@ -64,13 +73,14 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
     }
     try {
       if (editingId) {
-        const updated = await api.updateMasterDataItem(kind, editingId, payload)
-        setItems((prev) => prev.map((i) => (i.id === editingId ? updated : i)))
+        await api.updateMasterDataItem(kind, editingId, payload)
       } else {
-        const created = await api.createMasterDataItem(kind, payload)
-        setItems((prev) => [...prev, created])
+        await api.createMasterDataItem(kind, payload)
       }
+      // Saving at a position renumbers the others on the server, so reload the list.
       resetForm()
+      editingIdRef.current = null
+      load()
     } catch {
       setError('Save failed.')
     }
@@ -81,7 +91,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
     setUploading(true)
     setError(null)
     try {
-      const { url } = await api.uploadImage(file)
+      const { url } = await api.uploadImage(await toSquareCirclePhoto(file))
       setForm((f) => ({ ...f, photoUrl: url }))
     } catch {
       setError('Photo upload failed.')
@@ -131,7 +141,8 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
             type="number"
             value={form.sortOrder}
             onChange={(e) => setForm((f) => ({ ...f, sortOrder: Number(e.target.value) }))}
-            placeholder="Sort order"
+            placeholder="Position (0 = first)"
+            title="Position in the list: 0 = first. The others move down automatically."
             className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm outline-none focus:border-primary"
           />
           {showIcon && (

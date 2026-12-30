@@ -13,6 +13,9 @@ import type {
 // Business types, food categories, menu categories, and facilities are
 // simple admin-managed lists with the same shape (facilities alone add
 // an optional `icon`). Shared here rather than four near-identical modules.
+// Same number → alphabetical, so the order is stable before the first renumber.
+const LIST_ORDER = [{ sortOrder: 'asc' as const }, { nameEn: 'asc' as const }];
+
 type SimpleListDelegate = {
   findMany: (args: unknown) => Promise<unknown>;
   create: (args: { data: Record<string, unknown> }) => Promise<unknown>;
@@ -304,27 +307,49 @@ export class MasterDataService {
 
   // ── shared helpers for the four flat lists ──────────────────────────
   private listActive(delegate: SimpleListDelegate) {
-    return delegate.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } });
+    return delegate.findMany({ where: { isActive: true }, orderBy: LIST_ORDER });
   }
 
   private listAll(delegate: SimpleListDelegate) {
-    return delegate.findMany({ orderBy: { sortOrder: 'asc' } });
+    return delegate.findMany({ orderBy: LIST_ORDER });
   }
 
-  private create(delegate: SimpleListDelegate, dto: CreateMasterDataItemDto) {
-    return delegate.create({
+  private async create(delegate: SimpleListDelegate, dto: CreateMasterDataItemDto) {
+    const row = (await delegate.create({
       data: {
         nameEn: dto.nameEn,
         nameAr: dto.nameAr,
         sortOrder: dto.sortOrder ?? 0,
         ...(dto.icon !== undefined ? { icon: dto.icon } : {}),
       },
-    });
+    })) as { id: string };
+    if (dto.sortOrder === undefined) return row;
+    await this.placeAt(delegate, row.id, dto.sortOrder);
+    return delegate.findUnique({ where: { id: row.id } });
   }
 
   private async update(delegate: SimpleListDelegate, id: string, dto: UpdateMasterDataItemDto) {
     await this.ensureExists(delegate, id);
-    return delegate.update({ where: { id }, data: { ...dto } });
+    const row = await delegate.update({ where: { id }, data: { ...dto } });
+    if (dto.sortOrder === undefined) return row;
+    await this.placeAt(delegate, id, dto.sortOrder);
+    return delegate.findUnique({ where: { id } });
+  }
+
+  /**
+   * Puts one item at the given position and renumbers the whole list
+   * 0, 1, 2 … so positions never collide: saving an item at 0 moves the
+   * old 0 to 1, the old 1 to 2, and so on. Only rows whose number really
+   * changes are written.
+   */
+  private async placeAt(delegate: SimpleListDelegate, id: string, position: number) {
+    const rows = (await delegate.findMany({ orderBy: LIST_ORDER })) as { id: string; sortOrder: number }[];
+    const others = rows.filter((r) => r.id !== id);
+    const at = Math.max(0, Math.min(Math.floor(position), others.length));
+    const ordered = [...others.slice(0, at), { id, sortOrder: -1 }, ...others.slice(at)];
+    for (const [index, r] of ordered.entries()) {
+      if (r.sortOrder !== index) await delegate.update({ where: { id: r.id }, data: { sortOrder: index } });
+    }
   }
 
   private async remove(delegate: SimpleListDelegate, id: string) {
