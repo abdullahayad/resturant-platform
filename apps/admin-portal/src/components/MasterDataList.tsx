@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, UnauthorizedError, type MasterDataItemFull, type MasterDataKind } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import { EmojiPicker } from '@/components/EmojiPicker'
-import { toSquareCirclePhoto } from '@/lib/squareImage'
+import { PhotoCropper } from '@/components/PhotoCropper'
 
 const emptyForm = { nameEn: '', nameAr: '', sortOrder: 0, icon: '', photoUrl: '', showOnHome: true }
 
@@ -16,6 +16,8 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
   // take a photo (wins over the emoji) and a Show on Home switch.
   const homeCircle = kind === 'food-categories'
   const [uploading, setUploading] = useState(false)
+  // The picture being framed in the zoom/move window, if open.
+  const [cropping, setCropping] = useState<{ source: Blob; name: string } | null>(null)
   const navigate = useNavigate()
   const [items, setItems] = useState<MasterDataItemFull[]>([])
   const [loading, setLoading] = useState(true)
@@ -86,12 +88,25 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
     }
   }
 
+  // Re-frame the photo already saved: load it back into the window.
+  const adjustPhoto = async () => {
+    if (!form.photoUrl) return
+    setError(null)
+    try {
+      const res = await fetch(form.photoUrl)
+      if (!res.ok) throw new Error()
+      setCropping({ source: await res.blob(), name: 'photo' })
+    } catch {
+      setError('Could not open the saved photo. Use Change photo and pick the file again.')
+    }
+  }
+
   const uploadPhoto = async (file: File | undefined) => {
     if (!file) return
     setUploading(true)
     setError(null)
     try {
-      const { url } = await api.uploadImage(await toSquareCirclePhoto(file))
+      const { url } = await api.uploadImage(file)
       setForm((f) => ({ ...f, photoUrl: url }))
     } catch {
       setError('Photo upload failed.')
@@ -165,8 +180,34 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
             </div>
             <label className="cursor-pointer rounded-lg border border-border px-3 py-2 text-sm hover:border-primary">
               {uploading ? 'Uploading…' : form.photoUrl ? 'Change photo' : 'Upload photo'}
-              <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => uploadPhoto(e.target.files?.[0])} />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={uploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) setCropping({ source: file, name: file.name })
+                }}
+              />
             </label>
+            {form.photoUrl && (
+              <button type="button" onClick={adjustPhoto} disabled={uploading} className="rounded-lg border border-border px-3 py-2 text-sm hover:border-primary">
+                Adjust photo
+              </button>
+            )}
+            {cropping && (
+              <PhotoCropper
+                source={cropping.source}
+                name={cropping.name}
+                onCancel={() => setCropping(null)}
+                onDone={(file) => {
+                  setCropping(null)
+                  void uploadPhoto(file)
+                }}
+              />
+            )}
             {form.photoUrl && (
               <button type="button" onClick={() => setForm((f) => ({ ...f, photoUrl: '' }))} className="text-sm text-destructive">
                 Remove photo

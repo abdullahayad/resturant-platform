@@ -1,24 +1,31 @@
 /**
- * Prepares a photo for a round Home circle, whatever its size or shape:
- * trims plain white or see-through margins around the subject, crops the
- * rest to a centred square and scales it to 512×512. That way the food
- * fills the circle instead of floating small in the middle or overflowing.
+ * Helpers for round Home-circle photos: find the subject inside plain
+ * white or see-through margins (for a good starting frame), and render
+ * the admin's chosen frame to a 512×512 JPEG.
  */
-export async function toSquareCirclePhoto(file: File, size = 512): Promise<File> {
-  const bitmap = await createImageBitmap(file)
+
+export interface ContentBox {
+  x: number
+  y: number
+  side: number
+}
+
+/** The centred square around the subject, ignoring white/transparent margins. */
+export function findContentBox(bitmap: ImageBitmap): ContentBox {
+  const { width, height } = bitmap
+  const whole = { x: (width - Math.min(width, height)) / 2, y: (height - Math.min(width, height)) / 2, side: Math.min(width, height) }
   const probe = document.createElement('canvas')
-  probe.width = bitmap.width
-  probe.height = bitmap.height
+  probe.width = width
+  probe.height = height
   const pctx = probe.getContext('2d', { willReadFrequently: true })
-  if (!pctx) return file
+  if (!pctx) return whole
   pctx.drawImage(bitmap, 0, 0)
-  const { data, width, height } = pctx.getImageData(0, 0, bitmap.width, bitmap.height)
+  const { data } = pctx.getImageData(0, 0, width, height)
 
   // A pixel is "margin" when it is nearly transparent or nearly white.
   const isMargin = (x: number, y: number) => {
     const i = (y * width + x) * 4
-    const a = data[i + 3]
-    if (a < 16) return true
+    if (data[i + 3] < 16) return true
     return data[i] > 242 && data[i + 1] > 242 && data[i + 2] > 242
   }
   const rowHasContent = (y: number) => {
@@ -38,32 +45,35 @@ export async function toSquareCirclePhoto(file: File, size = 512): Promise<File>
   let right = width - 1
   while (right > left && !colHasContent(right)) right--
 
-  // Nothing found (an all-white picture): keep the whole image.
-  if (right - left < 8 || bottom - top < 8) {
-    top = 0
-    left = 0
-    right = width - 1
-    bottom = height - 1
-  }
-
   const boxW = right - left + 1
   const boxH = bottom - top + 1
+  if (boxW < 8 || boxH < 8) return whole
   const side = Math.min(boxW, boxH)
-  const sx = left + Math.floor((boxW - side) / 2)
-  const sy = top + Math.floor((boxH - side) / 2)
+  return { x: left + (boxW - side) / 2, y: top + (boxH - side) / 2, side }
+}
 
+/**
+ * Draws the image as it appears in a square viewport of `viewport` px
+ * (image top-left at `offsetX`,`offsetY`, drawn `scale` px per image px)
+ * onto a white `size`×`size` JPEG.
+ */
+export async function renderFrame(
+  bitmap: ImageBitmap,
+  frame: { viewport: number; offsetX: number; offsetY: number; scale: number },
+  name: string,
+  size = 512,
+): Promise<File> {
+  const k = size / frame.viewport
   const out = document.createElement('canvas')
   out.width = size
   out.height = size
   const ctx = out.getContext('2d')
-  if (!ctx) return file
+  if (!ctx) throw new Error('No canvas')
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, size, size)
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size)
-  bitmap.close()
-
+  ctx.drawImage(bitmap, frame.offsetX * k, frame.offsetY * k, bitmap.width * frame.scale * k, bitmap.height * frame.scale * k)
   const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/jpeg', 0.9))
-  if (!blob) return file
-  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '-circle.jpg', { type: 'image/jpeg' })
+  if (!blob) throw new Error('Could not encode the photo')
+  return new File([blob], name.replace(/\.[^.]+$/, '') + '-circle.jpg', { type: 'image/jpeg' })
 }
