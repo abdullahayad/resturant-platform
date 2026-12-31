@@ -53,7 +53,7 @@
     "allHealthy": "المطاعم الصحية ({{count}})",
     "allCuisines": "الكل",
     "cuisinesTitle": "المطابخ والأكلات",
-    "cuisineKinds": { "CUISINE": "المطابخ", "DISH": "الأكلات", "PLACE": "عربات وأكشاك" }
+    "cuisineKinds": { "CUISINE": "المطابخ", "DISH": "الأكلات", "PLACE": "الأماكن" }
   },
   "explore": {
     "search": "بحث",

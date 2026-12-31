@@ -53,7 +53,7 @@
     "allHealthy": "Healthy restaurants ({{count}})",
     "allCuisines": "All",
     "cuisinesTitle": "Cuisines and dishes",
-    "cuisineKinds": { "CUISINE": "Cuisines", "DISH": "Dishes", "PLACE": "Trucks and stalls" }
+    "cuisineKinds": { "CUISINE": "Cuisines", "DISH": "Dishes", "PLACE": "Places" }
   },
   "explore": {
     "search": "Search",
