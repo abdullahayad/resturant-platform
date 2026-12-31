@@ -345,7 +345,7 @@ export function MoodsPage() {
 
           <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border p-3">
             {form.photoUrl ? (
-              <img src={form.photoUrl} alt="" className="h-16 w-16 rounded-xl object-cover" />
+              <img src={form.photoUrl} alt="" className="h-16 w-16 rounded-full object-cover" />
             ) : (
               <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-secondary text-3xl">{form.emoji || '🙂'}</div>
             )}
@@ -377,7 +377,7 @@ export function MoodsPage() {
               <PhotoCropper
                 source={cropping.source}
                 name={cropping.name}
-                shape="square"
+                shape="circle"
                 onCancel={() => setCropping(null)}
                 onDone={(file) => {
                   setCropping(null)
@@ -526,7 +526,7 @@ export function MoodsPage() {
                 <td className="px-3 py-2">
                   <div className="flex items-center gap-2">
                     {mood.photoUrl ? (
-                      <img src={mood.photoUrl} alt="" className="h-9 w-9 rounded-lg object-cover" />
+                      <img src={mood.photoUrl} alt="" className="h-9 w-9 rounded-full object-cover" />
                     ) : (
                       <span className="text-xl">{mood.emoji}</span>
                     )}

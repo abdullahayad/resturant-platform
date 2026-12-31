@@ -294,7 +294,11 @@ export default function HomeScreen() {
         {name(m)}
       </AppText>
       {m.photoUrl ? (
-        <Image source={{ uri: m.photoUrl }} style={[styles.moodCardPhoto, { width: cardW * 0.68, height: cardW * 0.68 }]} />
+        <Image
+          source={{ uri: m.photoUrl }}
+          style={[styles.moodCardPhoto, { width: cardW * 0.68, height: cardW * 0.68, borderRadius: cardW * 0.34 }]}
+          resizeMode="cover"
+        />
       ) : (
         <View
           style={[
@@ -955,7 +959,21 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   moodCardName: { fontSize: 14, lineHeight: 18 },
-  moodCardPhoto: { position: 'absolute', right: -4, bottom: -4, borderRadius: 14 },
+  // A round 'plate' peeking out of the corner, like the emoji circles, with
+  // a white rim and a soft shadow so any photo sits nicely on the card.
+  moodCardPhoto: {
+    position: 'absolute',
+    right: -8,
+    bottom: -8,
+    borderWidth: 3,
+    borderColor: colors.white,
+    backgroundColor: colors.surface,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
   moodCardEmojiWrap: { position: 'absolute', right: -6, bottom: -6, alignItems: 'center', justifyContent: 'center' },
   moodCardEmoji: { textAlign: 'center' },
   moodAllCard: { backgroundColor: colors.orange, borderColor: colors.orange },
