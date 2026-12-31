@@ -269,13 +269,14 @@ export default function HomeScreen() {
   };
   const featuredShown = healthyOnly ? featured.filter((r) => r.isHealthy) : featured;
   const list = moods ?? [];
-  const showMore = list.length > HOME_MOOD_COUNT + 1;
+  // From 6 moods on, the 6th card is always "All moods".
+  const showMore = list.length > HOME_MOOD_COUNT;
   const homeMoods = showMore ? list.slice(0, HOME_MOOD_COUNT) : list;
   // Three cards a row, like the design: name at the top, food photo (or a
   // big emoji) tucked into the bottom corner.
   const cardW = Math.floor((width - 32 - 20) / 3);
   const cardSize = { width: cardW, height: Math.round(cardW * 1.12) };
-  const showCuisineMore = cuisines.length > HOME_CUISINE_COUNT + 1;
+  const showCuisineMore = cuisines.length > HOME_CUISINE_COUNT;
   const rowCuisines = showCuisineMore ? cuisines.slice(0, HOME_CUISINE_COUNT) : cuisines;
 
   const tile = (m: Mood, index: number) => (
