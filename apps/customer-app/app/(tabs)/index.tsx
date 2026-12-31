@@ -43,7 +43,10 @@ import { BottomSheet } from '../../src/components/BottomSheet';
 
 // Home shows 9 moods; the 10th tile opens all of them (matches the admin
 // portal's Customer Moods page, which explains the same rule).
-const HOME_MOOD_COUNT = 9;
+// Home shows 5 mood cards; the 6th card opens all moods.
+const HOME_MOOD_COUNT = 5;
+// Cuisine row: All + 6 circles; the last circle opens all cuisines.
+const HOME_CUISINE_COUNT = 6;
 const GROUP_ORDER: MoodGroup[] = ['CLASSIC', 'PEOPLE', 'PLACE', 'TIME', 'FOOD', 'SEASONAL'];
 const TILE_COLORS = ['#FDF0E6', '#E6EDFC', '#F5DDE3', '#F6E3D3', '#F8EBC6', '#E4E1F0', '#E3F1E6', '#EADFD3'];
 
@@ -54,6 +57,7 @@ export default function HomeScreen() {
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
+  const [cuisinesOpen, setCuisinesOpen] = useState(false);
   const [featured, setFeatured] = useState<RestaurantCard[]>([]);
   const [healthy, setHealthy] = useState<BudgetDish[]>([]);
   const [banners, setBanners] = useState<HomeBanner[]>([]);
@@ -267,11 +271,17 @@ export default function HomeScreen() {
   const list = moods ?? [];
   const showMore = list.length > HOME_MOOD_COUNT + 1;
   const homeMoods = showMore ? list.slice(0, HOME_MOOD_COUNT) : list;
+  // Three cards a row, like the design: name at the top, food photo (or a
+  // big emoji) tucked into the bottom corner.
+  const cardW = Math.floor((width - 32 - 20) / 3);
+  const cardSize = { width: cardW, height: Math.round(cardW * 1.12) };
+  const showCuisineMore = cuisines.length > HOME_CUISINE_COUNT + 1;
+  const rowCuisines = showCuisineMore ? cuisines.slice(0, HOME_CUISINE_COUNT) : cuisines;
 
   const tile = (m: Mood, index: number) => (
     <Pressable
       key={m.id}
-      style={styles.mood}
+      style={[styles.moodCard, cardSize]}
       accessibilityRole="button"
       accessibilityLabel={name(m)}
       onPress={() => {
@@ -279,11 +289,67 @@ export default function HomeScreen() {
         router.push({ pathname: '/explore', params: { moodId: m.id, moodName: name(m) } });
       }}
     >
-      <View style={[styles.moodIcon, { backgroundColor: TILE_COLORS[index % TILE_COLORS.length] }]}>
-        <AppText style={styles.moodEmoji}>{m.emoji}</AppText>
-      </View>
-      <AppText weight="semibold" style={styles.moodLabel} numberOfLines={2}>
+      <AppText weight="bold" style={styles.moodCardName} numberOfLines={2}>
         {name(m)}
+      </AppText>
+      {m.photoUrl ? (
+        <Image source={{ uri: m.photoUrl }} style={[styles.moodCardPhoto, { width: cardW * 0.68, height: cardW * 0.68 }]} />
+      ) : (
+        <View
+          style={[
+            styles.moodCardEmojiWrap,
+            { width: cardW * 0.6, height: cardW * 0.6, borderRadius: cardW * 0.3, backgroundColor: TILE_COLORS[index % TILE_COLORS.length] },
+          ]}
+        >
+          <AppText style={[styles.moodCardEmoji, { fontSize: cardW * 0.3, lineHeight: cardW * 0.38 }]}>{m.emoji}</AppText>
+        </View>
+      )}
+    </Pressable>
+  );
+
+  // A peek at the moods behind "All moods": three small photos/emojis.
+  const allMoodsCard = (
+    <Pressable style={[styles.moodCard, styles.moodAllCard, cardSize]} onPress={() => setAllOpen(true)} accessibilityRole="button">
+      <AppText weight="bold" style={[styles.moodCardName, styles.moodAllName]} numberOfLines={2}>
+        {t('home.allMoods')}
+      </AppText>
+      <View style={styles.moodPeek}>
+        {list.slice(HOME_MOOD_COUNT, HOME_MOOD_COUNT + 3).map((m, i) => (
+          <View key={m.id} style={[styles.moodPeekItem, i > 0 && styles.moodPeekOverlap]}>
+            {m.photoUrl ? (
+              <Image source={{ uri: m.photoUrl }} style={styles.moodPeekPhoto} />
+            ) : (
+              <AppText style={styles.moodPeekEmoji}>{m.emoji}</AppText>
+            )}
+          </View>
+        ))}
+      </View>
+      <AppText weight="bold" style={styles.moodAllCount}>
+        +{list.length - HOME_MOOD_COUNT}
+      </AppText>
+    </Pressable>
+  );
+
+  const cuisineCircle = (c: (typeof cuisines)[number], i: number, inSheet = false) => (
+    <Pressable
+      key={c.id}
+      style={inSheet ? [styles.cuisine, styles.cuisineInSheet, { width: Math.floor((width - 32) / 4) }] : styles.cuisine}
+      onPress={() => {
+        setCuisinesOpen(false);
+        router.push({ pathname: '/explore', params: { cuisines: c.id } });
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={ar ? c.nameAr : c.nameEn}
+    >
+      {c.photoUrl ? (
+        <Image source={{ uri: c.photoUrl }} style={styles.cuisinePhoto} />
+      ) : (
+        <View style={[styles.cuisinePhoto, styles.cuisineNoPhoto, { backgroundColor: TILE_COLORS[i % TILE_COLORS.length] }]}>
+          <AppText style={styles.cuisineIcon}>{c.icon ?? '🍽️'}</AppText>
+        </View>
+      )}
+      <AppText weight="semibold" style={styles.cuisineName} numberOfLines={1}>
+        {ar ? c.nameAr : c.nameEn}
       </AppText>
     </Pressable>
   );
@@ -474,26 +540,19 @@ export default function HomeScreen() {
                 {t('home.allCuisines')}
               </AppText>
             </Pressable>
-            {cuisines.map((c, i) => (
-              <Pressable
-                key={c.id}
-                style={styles.cuisine}
-                onPress={() => router.push({ pathname: '/explore', params: { cuisines: c.id } })}
-                accessibilityRole="button"
-                accessibilityLabel={ar ? c.nameAr : c.nameEn}
-              >
-                {c.photoUrl ? (
-                  <Image source={{ uri: c.photoUrl }} style={styles.cuisinePhoto} />
-                ) : (
-                  <View style={[styles.cuisinePhoto, styles.cuisineNoPhoto, { backgroundColor: TILE_COLORS[i % TILE_COLORS.length] }]}>
-                    <AppText style={styles.cuisineIcon}>{c.icon ?? '🍽️'}</AppText>
-                  </View>
-                )}
-                <AppText weight="semibold" style={styles.cuisineName} numberOfLines={1}>
-                  {ar ? c.nameAr : c.nameEn}
+            {rowCuisines.map((c, i) => cuisineCircle(c, i))}
+            {showCuisineMore && (
+              <Pressable style={styles.cuisine} onPress={() => setCuisinesOpen(true)} accessibilityRole="button" accessibilityLabel={t('home.seeAll')}>
+                <View style={[styles.cuisinePhoto, styles.cuisineNoPhoto, styles.cuisineMore]}>
+                  <AppText weight="bold" style={styles.cuisineMoreCount}>
+                    +{cuisines.length - HOME_CUISINE_COUNT}
+                  </AppText>
+                </View>
+                <AppText weight="bold" style={[styles.cuisineName, styles.cuisineAllName]} numberOfLines={1}>
+                  {t('home.seeAll')}
                 </AppText>
               </Pressable>
-            ))}
+            )}
           </ScrollView>
         )}
 
@@ -507,24 +566,9 @@ export default function HomeScreen() {
         ) : (
           <View style={styles.grid}>
             {moods === null
-              ? Array.from({ length: 10 }, (_, i) => (
-                  <View key={i} style={styles.mood}>
-                    <View style={[styles.moodIcon, styles.skeleton]} />
-                  </View>
-                ))
+              ? Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.moodCard, cardSize, styles.skeleton]} />)
               : homeMoods.map(tile)}
-            {showMore && (
-              <Pressable style={styles.mood} onPress={() => setAllOpen(true)} accessibilityRole="button">
-                <View style={[styles.moodIcon, styles.moreIcon]}>
-                  <AppText weight="bold" style={styles.moreCount}>
-                    +{list.length - HOME_MOOD_COUNT}
-                  </AppText>
-                </View>
-                <AppText weight="bold" style={[styles.moodLabel, { color: colors.blue }]}>
-                  {t('home.moreMoods')}
-                </AppText>
-              </Pressable>
-            )}
+            {showMore && allMoodsCard}
           </View>
         )}
 
@@ -800,6 +844,13 @@ export default function HomeScreen() {
 
       {areaOpen && <AreaSheet onClose={() => setAreaOpen(false)} />}
 
+      <BottomSheet visible={cuisinesOpen} onClose={() => setCuisinesOpen(false)} sheetStyle={styles.sheet} backdropLabel={t('home.close')}>
+          <AppText weight="bold" style={styles.sheetTitle}>
+            {t('home.cuisinesTitle')}
+          </AppText>
+          <ScrollView contentContainerStyle={styles.cuisineSheetGrid}>{cuisines.map((c, i) => cuisineCircle(c, i, true))}</ScrollView>
+      </BottomSheet>
+
       <BottomSheet visible={allOpen} onClose={() => setAllOpen(false)} sheetStyle={styles.sheet} backdropLabel={t('home.close')}>
           <AppText weight="bold" style={styles.sheetTitle}>
             {t('home.allMoods')}
@@ -893,13 +944,41 @@ const styles = StyleSheet.create({
   chefNoPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.peach },
   chefName: { fontSize: 13, textAlign: 'center' },
   chefPlace: { fontSize: 11.5, color: colors.muted, textAlign: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, rowGap: 12 },
-  mood: { width: '20%', alignItems: 'center', gap: 5, paddingHorizontal: 2 },
-  moodIcon: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  moodEmoji: { fontSize: 28, lineHeight: 34 },
-  moodLabel: { fontSize: 11.5, lineHeight: 15, textAlign: 'center' },
-  moreIcon: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B8C8F0' },
-  moreCount: { fontSize: 18, color: colors.blue },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, gap: 10 },
+  moodCard: {
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 10,
+    overflow: 'hidden',
+  },
+  moodCardName: { fontSize: 14, lineHeight: 18 },
+  moodCardPhoto: { position: 'absolute', right: -4, bottom: -4, borderRadius: 14 },
+  moodCardEmojiWrap: { position: 'absolute', right: -6, bottom: -6, alignItems: 'center', justifyContent: 'center' },
+  moodCardEmoji: { textAlign: 'center' },
+  moodAllCard: { backgroundColor: colors.orange, borderColor: colors.orange },
+  moodAllName: { color: colors.white },
+  moodPeek: { flexDirection: 'row', marginTop: 10 },
+  moodPeekItem: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.white,
+    borderWidth: 2,
+    borderColor: colors.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  moodPeekOverlap: { marginLeft: -10 },
+  moodPeekPhoto: { width: '100%', height: '100%' },
+  moodPeekEmoji: { fontSize: 17, lineHeight: 22 },
+  moodAllCount: { position: 'absolute', right: 10, bottom: 8, fontSize: 22, color: colors.white },
+  cuisineMore: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.orange, backgroundColor: colors.white },
+  cuisineMoreCount: { fontSize: 18, color: colors.orangeDark },
+  cuisineInSheet: { marginBottom: 14 },
+  cuisineSheetGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingTop: 8 },
   skeleton: { backgroundColor: colors.surface },
   error: { marginHorizontal: 16, fontSize: 14, color: colors.muted },
   featuredRow: { paddingHorizontal: 16, gap: 12 },

@@ -51,7 +51,8 @@
     "healthyOnText": "Only places and dishes with the LiGETA Healthy tag",
     "healthyOff": "Turn off",
     "allHealthy": "Healthy restaurants ({{count}})",
-    "allCuisines": "All"
+    "allCuisines": "All",
+    "cuisinesTitle": "Cuisines and dishes"
   },
   "explore": {
     "search": "Search",

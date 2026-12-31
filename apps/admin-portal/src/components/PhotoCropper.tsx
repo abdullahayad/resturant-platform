@@ -8,6 +8,8 @@ const MAX_ZOOM = 5
 interface PhotoCropperProps {
   source: Blob
   name: string
+  /** circle: Home cuisine circles (default); square: mood cards. */
+  shape?: 'circle' | 'square'
   onCancel: () => void
   onDone: (file: File) => void
 }
@@ -17,7 +19,7 @@ interface PhotoCropperProps {
  * slider, the − / + buttons or the mouse wheel, and drag to move it.
  * Opens on a frame that already skips white or empty margins.
  */
-export function PhotoCropper({ source, name, onCancel, onDone }: PhotoCropperProps) {
+export function PhotoCropper({ source, name, shape = 'circle', onCancel, onDone }: PhotoCropperProps) {
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null)
   const [url, setUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -78,12 +80,12 @@ export function PhotoCropper({ source, name, onCancel, onDone }: PhotoCropperPro
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onCancel}>
       <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5" onClick={(e) => e.stopPropagation()}>
-        <h3 className="text-base font-semibold">Fit the photo in the circle</h3>
+        <h3 className="text-base font-semibold">{shape === 'circle' ? 'Fit the photo in the circle' : 'Fit the photo in the square'}</h3>
         <p className="mt-1 text-xs text-muted-foreground">Zoom with the slider or mouse wheel, drag to move.</p>
 
         <div className="mt-4 flex justify-center">
           <div
-            className="relative cursor-grab touch-none select-none overflow-hidden rounded-full bg-white ring-2 ring-primary active:cursor-grabbing"
+            className={`relative cursor-grab touch-none select-none overflow-hidden bg-white ring-2 ring-primary active:cursor-grabbing ${shape === 'circle' ? 'rounded-full' : 'rounded-2xl'}`}
             style={{ width: VIEW, height: VIEW }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId)
@@ -150,7 +152,7 @@ export function PhotoCropper({ source, name, onCancel, onDone }: PhotoCropperPro
 
         <div className="mt-5 flex items-center justify-between gap-2">
           <button type="button" onClick={reset} disabled={!bitmap} className="text-sm text-muted-foreground hover:text-foreground">
-            Fill circle
+            {shape === 'circle' ? 'Fill circle' : 'Fill square'}
           </button>
           <div className="flex gap-2">
             <button type="button" onClick={onCancel} className="rounded-lg border border-border px-4 py-2 text-sm">

@@ -369,6 +369,7 @@ export interface Mood {
   nameEn: string
   nameAr: string
   emoji: string
+  photoUrl: string | null
   group: MoodGroup
   foodsEn: string | null
   foodsAr: string | null

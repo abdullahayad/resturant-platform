@@ -16,6 +16,12 @@ export class CreateMoodDto {
   @MaxLength(16)
   emoji: string;
 
+  // Home mood card photo; null removes it (the emoji shows again).
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  photoUrl?: string | null;
+
   @IsOptional()
   @IsIn(MOOD_GROUPS)
   group?: MoodGroupValue;

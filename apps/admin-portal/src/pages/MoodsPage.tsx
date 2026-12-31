@@ -13,6 +13,7 @@ import {
 import { FilterTabs } from '@/components/FilterTabs'
 import { Switch } from '@/components/Switch'
 import { EmojiPicker } from '@/components/EmojiPicker'
+import { PhotoCropper } from '@/components/PhotoCropper'
 import { cn } from '@/lib/utils'
 
 const groupLabels: Record<MoodGroup, string> = {
@@ -35,6 +36,7 @@ const emptyForm: MoodPayload = {
   nameEn: '',
   nameAr: '',
   emoji: '',
+  photoUrl: null,
   group: 'CLASSIC',
   foodsEn: '',
   foodsAr: '',
@@ -158,6 +160,22 @@ export function MoodsPage() {
     setEditingId(id)
     setForm({ ...rest, foodsEn: rest.foodsEn ?? '', foodsAr: rest.foodsAr ?? '', matchNotes: rest.matchNotes ?? '' })
     setFormOpen(true)
+  }
+
+  // Mood card photo: framed in the square editor, then uploaded.
+  const [cropping, setCropping] = useState<{ source: Blob; name: string } | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const uploadPhoto = async (file: File) => {
+    setUploading(true)
+    setError(null)
+    try {
+      const { url } = await api.uploadImage(file)
+      setForm((f) => ({ ...f, photoUrl: url }))
+    } catch {
+      setError('Photo upload failed.')
+    } finally {
+      setUploading(false)
+    }
   }
 
   const closeForm = () => {
@@ -305,6 +323,50 @@ export function MoodsPage() {
             </select>
           </div>
 
+          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border p-3">
+            {form.photoUrl ? (
+              <img src={form.photoUrl} alt="" className="h-16 w-16 rounded-xl object-cover" />
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-secondary text-3xl">{form.emoji || '🙂'}</div>
+            )}
+            <div className="text-xs text-muted-foreground">
+              Home card photo (optional). A food photo makes the mood
+              <br />
+              much more tempting; without one the emoji shows.
+            </div>
+            <label className="cursor-pointer rounded-lg border border-border px-3 py-2 text-sm hover:border-primary">
+              {uploading ? 'Uploading…' : form.photoUrl ? 'Change photo' : 'Upload photo'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={uploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) setCropping({ source: file, name: file.name })
+                }}
+              />
+            </label>
+            {form.photoUrl && (
+              <button type="button" onClick={() => setForm((f) => ({ ...f, photoUrl: null }))} className="text-sm text-destructive">
+                Remove photo
+              </button>
+            )}
+            {cropping && (
+              <PhotoCropper
+                source={cropping.source}
+                name={cropping.name}
+                shape="square"
+                onCancel={() => setCropping(null)}
+                onDone={(file) => {
+                  setCropping(null)
+                  void uploadPhoto(file)
+                }}
+              />
+            )}
+          </div>
+
           <div>
             <div className="text-xs font-semibold text-muted-foreground">Food / restaurant types</div>
             <div className="mt-1.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -443,7 +505,11 @@ export function MoodsPage() {
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">{mood.emoji}</span>
+                    {mood.photoUrl ? (
+                      <img src={mood.photoUrl} alt="" className="h-9 w-9 rounded-lg object-cover" />
+                    ) : (
+                      <span className="text-xl">{mood.emoji}</span>
+                    )}
                     <div>
                       <div className="font-medium">{mood.nameEn}</div>
                       <div className="text-muted-foreground" dir="rtl">{mood.nameAr}</div>

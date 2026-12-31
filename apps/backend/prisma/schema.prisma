@@ -236,6 +236,8 @@ model Mood {
   nameEn     String
   nameAr     String
   emoji      String
+  // Optional food photo for the Home mood card (shown instead of the emoji).
+  photoUrl   String?
   group      MoodGroup @default(CLASSIC)
   // What kind of food/restaurant belongs here, in words - shown to the
   // admin as guidance and usable as a subtitle in the app.
