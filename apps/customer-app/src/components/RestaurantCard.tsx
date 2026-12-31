@@ -35,111 +35,115 @@ export function RestaurantCard({ restaurant: r, onPress }: { restaurant: Card; o
   };
 
   return (
-    <Pressable style={styles.card} onPress={onPress} accessibilityRole="button" accessibilityLabel={name(r)}>
-      <View style={styles.photoWrap}>
-        {r.coverPhotoUrl ? (
-          <Image source={{ uri: r.coverPhotoUrl }} style={styles.photo} resizeMode="cover" />
-        ) : (
-          <View style={[styles.photo, styles.noPhoto]}>
-            {r.logoUrl ? (
-              <Image source={{ uri: r.logoUrl }} style={styles.logo} />
-            ) : (
-              <Utensils size={34} color={colors.orange} strokeWidth={1.6} />
+    // The save button sits beside the card's main button, not inside it
+    // (a button inside a button is invalid on the web).
+    <View style={styles.card}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name(r)}>
+        <View style={styles.photoWrap}>
+          {r.coverPhotoUrl ? (
+            <Image source={{ uri: r.coverPhotoUrl }} style={styles.photo} resizeMode="cover" />
+          ) : (
+            <View style={[styles.photo, styles.noPhoto]}>
+              {r.logoUrl ? (
+                <Image source={{ uri: r.logoUrl }} style={styles.logo} />
+              ) : (
+                <Utensils size={34} color={colors.orange} strokeWidth={1.6} />
+              )}
+            </View>
+          )}
+          <View style={styles.tags}>
+            {r.hasOffer && (
+              <View style={[styles.tag, { backgroundColor: colors.orange }]}>
+                <AppText weight="bold" style={styles.tagText}>
+                  {t('explore.offer')}
+                </AppText>
+              </View>
+            )}
+            {r.isFeatured && (
+              <View style={[styles.tag, { backgroundColor: colors.navy }]}>
+                <AppText weight="bold" style={styles.tagText}>
+                  {t('explore.sponsored')}
+                </AppText>
+              </View>
+            )}
+            {r.isHealthy && (
+              <View style={[styles.tag, { backgroundColor: colors.green }]}>
+                <AppText weight="bold" style={styles.tagText}>
+                  {t('healthy.tag')}
+                </AppText>
+              </View>
             )}
           </View>
-        )}
-        <Pressable
-          style={styles.save}
-          onPress={toggleSave}
-          disabled={saving}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityState={{ selected: isSaved }}
-          accessibilityLabel={isSaved ? t('saved.remove') : t('saved.save')}
-        >
-          {saving ? (
-            <ActivityIndicator size="small" color={colors.orange} />
-          ) : (
-            <Bookmark size={18} color={isSaved ? colors.orange : colors.text} fill={isSaved ? colors.orange : 'transparent'} />
-          )}
-        </Pressable>
-        <View style={styles.tags}>
-          {r.hasOffer && (
-            <View style={[styles.tag, { backgroundColor: colors.orange }]}>
-              <AppText weight="bold" style={styles.tagText}>
-                {t('explore.offer')}
-              </AppText>
-            </View>
-          )}
-          {r.isFeatured && (
-            <View style={[styles.tag, { backgroundColor: colors.navy }]}>
-              <AppText weight="bold" style={styles.tagText}>
-                {t('explore.sponsored')}
-              </AppText>
-            </View>
-          )}
-          {r.isHealthy && (
-            <View style={[styles.tag, { backgroundColor: colors.green }]}>
-              <AppText weight="bold" style={styles.tagText}>
-                {t('healthy.tag')}
-              </AppText>
-            </View>
-          )}
         </View>
-      </View>
 
-      <View style={styles.body}>
-        <View style={styles.row}>
-          <View style={[styles.row, styles.nameRow]}>
-            <AppText weight="bold" style={styles.name} numberOfLines={1}>
-              {name(r)}
-            </AppText>
-            {r.isVerified && <BadgeCheck size={17} color={colors.blue} />}
+        <View style={styles.body}>
+          <View style={styles.row}>
+            <View style={[styles.row, styles.nameRow]}>
+              <AppText weight="bold" style={styles.name} numberOfLines={1}>
+                {name(r)}
+              </AppText>
+              {r.isVerified && <BadgeCheck size={17} color={colors.blue} />}
+            </View>
+            {r.rating != null ? (
+              <View style={styles.rating}>
+                <Star size={13} color={colors.white} fill={colors.white} />
+                <AppText weight="bold" style={styles.ratingText}>
+                  {r.rating.toFixed(1)}
+                </AppText>
+              </View>
+            ) : (
+              <AppText weight="semibold" style={styles.newTag}>
+                {t('explore.new')}
+              </AppText>
+            )}
           </View>
-          {r.rating != null ? (
-            <View style={styles.rating}>
-              <Star size={13} color={colors.white} fill={colors.white} />
-              <AppText weight="bold" style={styles.ratingText}>
-                {r.rating.toFixed(1)}
-              </AppText>
-            </View>
-          ) : (
-            <AppText weight="semibold" style={styles.newTag}>
-              {t('explore.new')}
+
+          {!!cuisines && (
+            <AppText style={styles.muted} numberOfLines={1}>
+              {cuisines}
             </AppText>
           )}
-        </View>
 
-        {!!cuisines && (
-          <AppText style={styles.muted} numberOfLines={1}>
-            {cuisines}
-          </AppText>
+          <View style={[styles.row, styles.facts]}>
+            {!!place && (
+              <View style={styles.fact}>
+                <MapPin size={13} color={colors.mutedIcon} />
+                <AppText style={styles.factText}>
+                  {place}
+                  {r.distanceKm != null ? ` · ${t('explore.km', { km: r.distanceKm })}` : ''}
+                </AppText>
+              </View>
+            )}
+            {r.isOpenNow != null && (
+              <AppText weight="semibold" style={[styles.factText, { color: r.isOpenNow ? colors.green : colors.red }]}>
+                {r.isOpenNow ? t('explore.openNow') : t('explore.closed')}
+              </AppText>
+            )}
+            {r.priceFrom != null && (
+              <AppText style={styles.factText}>{t('explore.priceFrom', { price: formatIqd(r.priceFrom) })}</AppText>
+            )}
+            {r.reviewCount > 0 && (
+              <AppText style={styles.factText}>{t('explore.reviews', { n: r.reviewCount })}</AppText>
+            )}
+          </View>
+        </View>
+      </Pressable>
+      <Pressable
+        style={styles.save}
+        onPress={toggleSave}
+        disabled={saving}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityState={{ selected: isSaved }}
+        accessibilityLabel={isSaved ? t('saved.remove') : t('saved.save')}
+      >
+        {saving ? (
+          <ActivityIndicator size="small" color={colors.orange} />
+        ) : (
+          <Bookmark size={18} color={isSaved ? colors.orange : colors.text} fill={isSaved ? colors.orange : 'transparent'} />
         )}
-
-        <View style={[styles.row, styles.facts]}>
-          {!!place && (
-            <View style={styles.fact}>
-              <MapPin size={13} color={colors.mutedIcon} />
-              <AppText style={styles.factText}>
-                {place}
-                {r.distanceKm != null ? ` · ${t('explore.km', { km: r.distanceKm })}` : ''}
-              </AppText>
-            </View>
-          )}
-          {r.isOpenNow != null && (
-            <AppText weight="semibold" style={[styles.factText, { color: r.isOpenNow ? colors.green : colors.red }]}>
-              {r.isOpenNow ? t('explore.openNow') : t('explore.closed')}
-            </AppText>
-          )}
-          {r.priceFrom != null && (
-            <AppText style={styles.factText}>{t('explore.priceFrom', { price: formatIqd(r.priceFrom) })}</AppText>
-          )}
-          {r.reviewCount > 0 && (
-            <AppText style={styles.factText}>{t('explore.reviews', { n: r.reviewCount })}</AppText>
-          )}
-        </View>
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
