@@ -48,7 +48,7 @@ const HOME_MOOD_COUNT = 5;
 // Cuisine row: All + 6 circles; the last circle opens all cuisines.
 const HOME_CUISINE_COUNT = 6;
 // Sections of the cuisines "See all" sheet, in this order.
-const CUISINE_SECTIONS = ['CUISINE', 'DISH', 'PLACE'] as const;
+const CUISINE_SECTIONS = ['PLACE', 'CUISINE', 'DISH'] as const;
 const GROUP_ORDER: MoodGroup[] = ['CLASSIC', 'PEOPLE', 'PLACE', 'TIME', 'FOOD', 'SEASONAL'];
 const TILE_COLORS = ['#FDF0E6', '#E6EDFC', '#F5DDE3', '#F6E3D3', '#F8EBC6', '#E4E1F0', '#E3F1E6', '#EADFD3'];
 
