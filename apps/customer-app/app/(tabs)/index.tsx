@@ -47,6 +47,8 @@ import { BottomSheet } from '../../src/components/BottomSheet';
 const HOME_MOOD_COUNT = 5;
 // Cuisine row: All + 6 circles; the last circle opens all cuisines.
 const HOME_CUISINE_COUNT = 6;
+// Sections of the cuisines "See all" sheet, in this order.
+const CUISINE_SECTIONS = ['CUISINE', 'DISH', 'PLACE'] as const;
 const GROUP_ORDER: MoodGroup[] = ['CLASSIC', 'PEOPLE', 'PLACE', 'TIME', 'FOOD', 'SEASONAL'];
 const TILE_COLORS = ['#FDF0E6', '#E6EDFC', '#F5DDE3', '#F6E3D3', '#F8EBC6', '#E4E1F0', '#E3F1E6', '#EADFD3'];
 
@@ -853,7 +855,20 @@ export default function HomeScreen() {
           <AppText weight="bold" style={styles.sheetTitle}>
             {t('home.cuisinesTitle')}
           </AppText>
-          <ScrollView contentContainerStyle={styles.cuisineSheetGrid}>{cuisines.map((c, i) => cuisineCircle(c, i, true))}</ScrollView>
+          <ScrollView>
+            {CUISINE_SECTIONS.map((kind) => {
+              const items = cuisines.filter((c) => (c.kind ?? 'CUISINE') === kind);
+              if (!items.length) return null;
+              return (
+                <View key={kind}>
+                  <AppText weight="bold" style={styles.groupTitle}>
+                    {t(`home.cuisineKinds.${kind}`)}
+                  </AppText>
+                  <View style={styles.cuisineSheetGrid}>{items.map((c) => cuisineCircle(c, cuisines.indexOf(c), true))}</View>
+                </View>
+              );
+            })}
+          </ScrollView>
       </BottomSheet>
 
       <BottomSheet visible={allOpen} onClose={() => setAllOpen(false)} sheetStyle={styles.sheet} backdropLabel={t('home.close')} closeButton>
@@ -997,7 +1012,7 @@ const styles = StyleSheet.create({
   cuisineMore: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.orange, backgroundColor: colors.white },
   cuisineMoreCount: { fontSize: 18, color: colors.orangeDark },
   cuisineInSheet: { marginBottom: 14 },
-  cuisineSheetGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingTop: 8 },
+  cuisineSheetGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 },
   skeleton: { backgroundColor: colors.surface },
   error: { marginHorizontal: 16, fontSize: 14, color: colors.muted },
   featuredRow: { paddingHorizontal: 16, gap: 12 },

@@ -118,6 +118,7 @@ export interface Cuisine {
   nameAr: string;
   icon: string | null;
   photoUrl: string | null;
+  kind?: 'CUISINE' | 'DISH' | 'PLACE';
   restaurantCount: number;
 }
 

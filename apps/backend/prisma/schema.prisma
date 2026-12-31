@@ -149,6 +149,12 @@ model BusinessType {
   @@map("business_types")
 }
 
+enum FoodCategoryKind {
+  CUISINE // a style of food: Iraqi, Asian, Fast food, BBQ...
+  DISH // one dish: Shawarma, Pizza, Dolma...
+  PLACE // a kind of place: food truck, stall
+}
+
 model FoodCategory {
   id         String   @id @default(uuid())
   nameEn     String
@@ -158,6 +164,8 @@ model FoodCategory {
   photoUrl   String?
   // Shown as a circle on the customer app's Home.
   showOnHome Boolean  @default(true)
+  // Which section of the customer app's "See all" sheet it sits in.
+  kind       FoodCategoryKind @default(CUISINE)
   isActive   Boolean  @default(true)
   sortOrder  Int      @default(0)
   createdAt  DateTime @default(now())

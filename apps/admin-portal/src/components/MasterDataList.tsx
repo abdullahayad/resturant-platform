@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, UnauthorizedError, type MasterDataItemFull, type MasterDataKind } from '@/lib/api'
+import { api, UnauthorizedError, type FoodCategoryKind, type MasterDataItemFull, type MasterDataKind } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import { EmojiPicker } from '@/components/EmojiPicker'
 import { PhotoCropper } from '@/components/PhotoCropper'
 
-const emptyForm = { nameEn: '', nameAr: '', sortOrder: 0, icon: '', photoUrl: '', showOnHome: true }
+const emptyForm = { nameEn: '', nameAr: '', sortOrder: 0, icon: '', photoUrl: '', showOnHome: true, kind: 'CUISINE' as FoodCategoryKind }
+const KIND_LABEL: Record<FoodCategoryKind, string> = { CUISINE: 'Cuisine', DISH: 'Dish', PLACE: 'Place type' }
 
 interface MasterDataListProps {
   kind: MasterDataKind
@@ -61,6 +62,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
       icon: item.icon ?? '',
       photoUrl: item.photoUrl ?? '',
       showOnHome: item.showOnHome ?? true,
+      kind: item.kind ?? 'CUISINE',
     })
   }
 
@@ -71,7 +73,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
       nameAr: form.nameAr,
       sortOrder: Number(form.sortOrder) || 0,
       ...(showIcon ? { icon: form.icon || undefined } : {}),
-      ...(homeCircle ? { photoUrl: form.photoUrl || null, showOnHome: form.showOnHome } : {}),
+      ...(homeCircle ? { photoUrl: form.photoUrl || null, showOnHome: form.showOnHome, kind: form.kind } : {}),
     }
     try {
       if (editingId) {
@@ -217,6 +219,18 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
               <input type="checkbox" checked={form.showOnHome} onChange={(e) => setForm((f) => ({ ...f, showOnHome: e.target.checked }))} />
               Show on Home
             </label>
+            <label className="flex items-center gap-2 text-sm">
+              Section in "See all"
+              <select
+                value={form.kind}
+                onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value as FoodCategoryKind }))}
+                className="rounded-md border border-input bg-background px-2 py-1"
+              >
+                <option value="CUISINE">Cuisine (Iraqi, Asian, Fast food…)</option>
+                <option value="DISH">Dish (Shawarma, Pizza, Dolma…)</option>
+                <option value="PLACE">Place type (Food truck, Stall)</option>
+              </select>
+            </label>
           </div>
         )}
         <div className="mt-3 flex gap-2">
@@ -242,6 +256,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
               {homeCircle && <th className="px-4 py-2 font-medium">Circle</th>}
               <th className="px-4 py-2 font-medium">English</th>
               <th className="px-4 py-2 font-medium">Arabic</th>
+              {homeCircle && <th className="px-4 py-2 font-medium">Section</th>}
               <th className="px-4 py-2 font-medium">Order</th>
               {homeCircle && <th className="px-4 py-2 font-medium">Home</th>}
               <th className="px-4 py-2 font-medium">Status</th>
@@ -262,6 +277,7 @@ export function MasterDataList({ kind, showIcon }: MasterDataListProps) {
                 )}
                 <td className="px-4 py-2">{item.nameEn}</td>
                 <td className="px-4 py-2">{item.nameAr}</td>
+                {homeCircle && <td className="px-4 py-2 text-muted-foreground">{KIND_LABEL[item.kind ?? 'CUISINE']}</td>}
                 <td className="px-4 py-2 text-muted-foreground">{item.sortOrder}</td>
                 {homeCircle && (
                   <td className="px-4 py-2">

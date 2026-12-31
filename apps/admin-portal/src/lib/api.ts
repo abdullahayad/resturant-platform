@@ -621,7 +621,10 @@ export interface MasterDataItemFull {
   // Food categories only: the Home cuisine circle.
   photoUrl?: string | null
   showOnHome?: boolean
+  kind?: FoodCategoryKind
 }
+
+export type FoodCategoryKind = 'CUISINE' | 'DISH' | 'PLACE'
 
 export interface MasterDataItemPayload {
   nameEn: string
@@ -631,6 +634,7 @@ export interface MasterDataItemPayload {
   isActive?: boolean
   photoUrl?: string | null
   showOnHome?: boolean
+  kind?: FoodCategoryKind
 }
 
 export type FeaturedStatus = 'PENDING' | 'APPROVED' | 'REJECTED'

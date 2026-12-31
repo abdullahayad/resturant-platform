@@ -1,6 +1,7 @@
-import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 const MAX_SORT_ORDER = 100_000;
+export const FOOD_CATEGORY_KINDS = ['CUISINE', 'DISH', 'PLACE'] as const;
 
 export class CreateMasterDataItemDto {
   @IsString()
@@ -62,6 +63,10 @@ export class FoodCategoryDto extends CreateMasterDataItemDto {
   @IsOptional()
   @IsBoolean()
   showOnHome?: boolean;
+
+  @IsOptional()
+  @IsIn(FOOD_CATEGORY_KINDS)
+  kind?: (typeof FOOD_CATEGORY_KINDS)[number];
 }
 
 export class UpdateFoodCategoryDto extends UpdateMasterDataItemDto {
@@ -73,4 +78,8 @@ export class UpdateFoodCategoryDto extends UpdateMasterDataItemDto {
   @IsOptional()
   @IsBoolean()
   showOnHome?: boolean;
+
+  @IsOptional()
+  @IsIn(FOOD_CATEGORY_KINDS)
+  kind?: (typeof FOOD_CATEGORY_KINDS)[number];
 }

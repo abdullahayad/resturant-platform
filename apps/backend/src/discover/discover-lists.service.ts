@@ -335,6 +335,7 @@ export class DiscoverListsService {
         nameAr: true,
         icon: true,
         photoUrl: true,
+        kind: true,
         _count: { select: { restaurants: { where: { restaurant: LIVE_RESTAURANT } } } },
         restaurants: {
           where: {

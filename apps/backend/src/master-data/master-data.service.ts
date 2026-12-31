@@ -109,10 +109,13 @@ export class MasterDataService {
     return this.listAll(this.prisma.db.foodCategory);
   }
   async createFoodCategory(dto: FoodCategoryDto) {
-    const { photoUrl, showOnHome, ...base } = dto;
+    const { photoUrl, showOnHome, kind, ...base } = dto;
     const row = await this.create(this.prisma.db.foodCategory, base);
-    if (photoUrl === undefined && showOnHome === undefined) return row;
-    return this.prisma.db.foodCategory.update({ where: { id: (row as { id: string }).id }, data: { photoUrl, showOnHome } });
+    if (photoUrl === undefined && showOnHome === undefined && kind === undefined) return row;
+    return this.prisma.db.foodCategory.update({
+      where: { id: (row as { id: string }).id },
+      data: { photoUrl, showOnHome, kind },
+    });
   }
   updateFoodCategory(id: string, dto: UpdateFoodCategoryDto) {
     return this.update(this.prisma.db.foodCategory, id, dto);
