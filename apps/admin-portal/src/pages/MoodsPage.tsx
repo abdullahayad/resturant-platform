@@ -186,12 +186,32 @@ export function MoodsPage() {
 
   const submit = async () => {
     setError(null)
+    if (form.startsAt && form.endsAt && form.startsAt > form.endsAt) {
+      setError('The season must end after it starts.')
+      return
+    }
     setSaving(true)
+    // Only the fields a mood can be saved with: the list from the server
+    // also carries id, order and timestamps, which the server refuses.
     const payload: MoodPayload = {
-      ...form,
+      nameEn: form.nameEn,
+      nameAr: form.nameAr,
+      emoji: form.emoji,
+      photoUrl: form.photoUrl ?? null,
+      group: form.group,
       foodsEn: form.foodsEn?.trim() || null,
       foodsAr: form.foodsAr?.trim() || null,
       matchNotes: form.matchNotes?.trim() || null,
+      businessTypeIds: form.businessTypeIds,
+      foodCategoryIds: form.foodCategoryIds,
+      facilityIds: form.facilityIds,
+      eventTypeIds: form.eventTypeIds,
+      classes: form.classes,
+      healthyOnly: form.healthyOnly,
+      openAfterMidnight: form.openAfterMidnight,
+      startsAt: form.startsAt || null,
+      endsAt: form.endsAt || null,
+      isActive: form.isActive,
     }
     try {
       if (editingId) {
@@ -203,7 +223,7 @@ export function MoodsPage() {
       }
       closeForm()
     } catch {
-      setError('Save failed. Check the season dates (end must be after start).')
+      setError('Save failed. Please check the fields and try again.')
     } finally {
       setSaving(false)
     }
@@ -289,10 +309,10 @@ export function MoodsPage() {
         <div>
           <h1 className="text-xl font-semibold">Customer Moods</h1>
           <p className="text-sm text-muted-foreground">
-            The "What's the mood today?" tiles on the customer app's Home screen. Home shows the first 9 switched-on
-            moods; the 10th tile is "More moods", which opens all of them. A restaurant appears under a mood when it
-            matches at least one item in every list you fill and has all the facilities you pick — empty lists don't
-            filter.
+            The "What's the mood today?" cards on the customer app's Home screen. Home shows the first 5 switched-on
+            moods; the 6th card is "All moods", which opens all of them. A place appears under a mood when it matches
+            at least one item in every list you fill (e.g. Grill or Kebab, and River view or Rooftop) — empty lists
+            don't filter.
           </p>
         </div>
         <button
@@ -379,7 +399,7 @@ export function MoodsPage() {
             <div className="text-xs font-semibold">Matched by</div>
             <ChipPicker label="Business types (any)" options={toOptions(businessTypes)} selected={form.businessTypeIds} onChange={(v) => set('businessTypeIds', v)} />
             <ChipPicker label="Food categories (any)" options={toOptions(foodCategories)} selected={form.foodCategoryIds} onChange={(v) => set('foodCategoryIds', v)} />
-            <ChipPicker label="Facilities (must have all)" options={toOptions(facilities)} selected={form.facilityIds} onChange={(v) => set('facilityIds', v)} />
+            <ChipPicker label="Facilities (any)" options={toOptions(facilities)} selected={form.facilityIds} onChange={(v) => set('facilityIds', v)} />
             <ChipPicker label="Has an upcoming event of type (any)" options={toOptions(eventTypes)} selected={form.eventTypeIds} onChange={(v) => set('eventTypeIds', v)} />
             <ChipPicker
               label="Price class (any)"

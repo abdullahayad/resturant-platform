@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { findContentBox, renderFrame } from '@/lib/squareImage'
 
 const VIEW = 280 // on-screen circle size, px
@@ -77,8 +78,10 @@ export function PhotoCropper({ source, name, shape = 'circle', onCancel, onDone 
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onCancel}>
+  // Portal to <body>: inside the form a parent can shift a "fixed" box, which
+  // pushed the window below the screen. Here it always opens centred.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4" onClick={onCancel}>
       <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-base font-semibold">{shape === 'circle' ? 'Fit the photo in the circle' : 'Fit the photo in the square'}</h3>
         <p className="mt-1 text-xs text-muted-foreground">Zoom with the slider or mouse wheel, drag to move.</p>
@@ -169,6 +172,7 @@ export function PhotoCropper({ source, name, shape = 'circle', onCancel, onDone 
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
