@@ -1,3 +1,4 @@
+import { X } from 'lucide-react-native';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import {
   Animated,
@@ -11,6 +12,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { colors } from '../theme';
 
 const OPEN_MS = 360;
 const CLOSE_MS = 240;
@@ -32,6 +34,7 @@ export function BottomSheet({
   sheetStyle,
   keyboard = false,
   backdropLabel,
+  closeButton = false,
   children,
 }: {
   visible?: boolean;
@@ -40,6 +43,8 @@ export function BottomSheet({
   // Lift the sheet above the keyboard (sheets with text fields).
   keyboard?: boolean;
   backdropLabel?: string;
+  // A round X in the top-left corner that closes the sheet.
+  closeButton?: boolean;
   children: ReactNode;
 }) {
   const { height } = useWindowDimensions();
@@ -79,7 +84,16 @@ export function BottomSheet({
 
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] });
   const panel = (
-    <Animated.View style={[sheetStyle, { transform: [{ translateY }] }]}>{children}</Animated.View>
+    <Animated.View style={[sheetStyle, { transform: [{ translateY }] }]}>
+      {closeButton && (
+        <View style={styles.closeRow}>
+          <Pressable onPress={close} hitSlop={10} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel={backdropLabel}>
+            <X size={20} color={colors.mutedIcon} />
+          </Pressable>
+        </View>
+      )}
+      {children}
+    </Animated.View>
   );
 
   return (
@@ -99,4 +113,7 @@ export function BottomSheet({
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { backgroundColor: 'rgba(31,22,64,0.45)' },
+  // Always on the left, in Arabic too, as asked.
+  closeRow: { flexDirection: 'row', justifyContent: 'flex-start', direction: 'ltr', paddingHorizontal: 14, marginTop: -6, marginBottom: 6 },
+  closeBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
 });

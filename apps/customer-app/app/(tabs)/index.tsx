@@ -849,14 +849,14 @@ export default function HomeScreen() {
 
       {areaOpen && <AreaSheet onClose={() => setAreaOpen(false)} />}
 
-      <BottomSheet visible={cuisinesOpen} onClose={() => setCuisinesOpen(false)} sheetStyle={styles.sheet} backdropLabel={t('home.close')}>
+      <BottomSheet visible={cuisinesOpen} onClose={() => setCuisinesOpen(false)} sheetStyle={styles.sheet} backdropLabel={t('home.close')} closeButton>
           <AppText weight="bold" style={styles.sheetTitle}>
             {t('home.cuisinesTitle')}
           </AppText>
           <ScrollView contentContainerStyle={styles.cuisineSheetGrid}>{cuisines.map((c, i) => cuisineCircle(c, i, true))}</ScrollView>
       </BottomSheet>
 
-      <BottomSheet visible={allOpen} onClose={() => setAllOpen(false)} sheetStyle={styles.sheet} backdropLabel={t('home.close')}>
+      <BottomSheet visible={allOpen} onClose={() => setAllOpen(false)} sheetStyle={styles.sheet} backdropLabel={t('home.close')} closeButton>
           <AppText weight="bold" style={styles.sheetTitle}>
             {t('home.allMoods')}
           </AppText>
