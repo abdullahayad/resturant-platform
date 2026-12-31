@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('MoodsService', () => {
   let service: MoodsService;
-  let prisma: { db: { mood: Record<string, jest.Mock>; $transaction: jest.Mock } };
+  let prisma: { db: { mood: Record<string, jest.Mock>; $transaction: jest.Mock; $executeRaw?: jest.Mock } };
 
   beforeEach(async () => {
     prisma = {
@@ -65,10 +65,13 @@ describe('MoodsService', () => {
   });
 
   describe('reorder', () => {
-    it('numbers moods in the order given', async () => {
+    it('saves the whole order in one statement, numbered in the order given', async () => {
+      prisma.db.$executeRaw = jest.fn().mockResolvedValue(2);
       await service.reorder(['b', 'a']);
-      expect(prisma.db.mood.update).toHaveBeenNthCalledWith(1, { where: { id: 'b' }, data: { sortOrder: 1 } });
-      expect(prisma.db.mood.update).toHaveBeenNthCalledWith(2, { where: { id: 'a' }, data: { sortOrder: 2 } });
+      expect(prisma.db.$executeRaw).toHaveBeenCalledTimes(1);
+      const [, ids] = prisma.db.$executeRaw.mock.calls[0];
+      expect(ids).toEqual(['b', 'a']);
+      expect(prisma.db.mood.update).not.toHaveBeenCalled();
     });
   });
 

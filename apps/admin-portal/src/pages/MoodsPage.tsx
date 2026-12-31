@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react'
 import {
   api,
   UnauthorizedError,
@@ -196,20 +196,53 @@ export function MoodsPage() {
     setMoods((prev) => prev.map((m) => (m.id === mood.id ? updated : m)))
   }
 
-  // Moves within the full list (not just the filtered view), so the order
-  // saved is always the order customers see.
-  const move = async (mood: Mood, direction: -1 | 1) => {
-    const index = moods.findIndex((m) => m.id === mood.id)
-    const target = index + direction
-    if (target < 0 || target >= moods.length) return
-    const next = [...moods]
-    ;[next[index], next[target]] = [next[target], next[index]]
+  // Ordering. Moves are relative to the rows you can see (so in "Showing in
+  // app" a mood really passes the visible one above it, not a hidden one),
+  // but the whole list is saved, so the saved order is what customers see.
+  // One save at a time; if a save fails, the list is reloaded from the
+  // server so the screen never shows an order that wasn't kept.
+  const [ordering, setOrdering] = useState(false)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [dropId, setDropId] = useState<string | null>(null)
+
+  const saveOrder = async (next: Mood[]) => {
+    setOrdering(true)
+    setError(null)
     setMoods(next)
     try {
       setMoods(await api.reorderMoods(next.map((m) => m.id)))
-    } catch {
-      setError('Could not save the new order.')
+    } catch (err) {
+      if (err instanceof UnauthorizedError) return navigate('/login', { replace: true })
+      setError('Could not save the new order. Please try again.')
+      api.moods().then(setMoods).catch(() => {})
+    } finally {
+      setOrdering(false)
     }
+  }
+
+  // Puts `moving` right before (or after) `target` in the full list.
+  const placeNextTo = (moving: Mood, target: Mood, after: boolean) => {
+    if (moving.id === target.id) return
+    const rest = moods.filter((m) => m.id !== moving.id)
+    const at = rest.findIndex((m) => m.id === target.id) + (after ? 1 : 0)
+    void saveOrder([...rest.slice(0, at), moving, ...rest.slice(at)])
+  }
+
+  const move = (mood: Mood, direction: -1 | 1) => {
+    if (ordering) return
+    const i = visible.findIndex((m) => m.id === mood.id)
+    const target = visible[i + direction]
+    if (target) placeNextTo(mood, target, direction === 1)
+  }
+
+  const dropOn = (target: Mood) => {
+    const moving = moods.find((m) => m.id === dragId)
+    setDragId(null)
+    setDropId(null)
+    if (!moving || ordering) return
+    // Dragged downwards → lands after the row; upwards → before it.
+    const after = visible.findIndex((m) => m.id === moving.id) < visible.findIndex((m) => m.id === target.id)
+    placeNextTo(moving, target, after)
   }
 
   const remove = async (mood: Mood) => {
@@ -355,14 +388,55 @@ export function MoodsPage() {
             </tr>
           </thead>
           <tbody>
-            {visible.map((mood) => (
-              <tr key={mood.id} className={cn('border-b border-border align-top last:border-0', !mood.isActive && 'opacity-70')}>
+            {visible.map((mood, i) => (
+              <tr
+                key={mood.id}
+                draggable={!ordering}
+                onDragStart={(e) => {
+                  setDragId(mood.id)
+                  e.dataTransfer.effectAllowed = 'move'
+                }}
+                onDragOver={(e) => {
+                  if (!dragId) return
+                  e.preventDefault()
+                  if (dropId !== mood.id) setDropId(mood.id)
+                }}
+                onDragLeave={() => setDropId((d) => (d === mood.id ? null : d))}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  dropOn(mood)
+                }}
+                onDragEnd={() => {
+                  setDragId(null)
+                  setDropId(null)
+                }}
+                className={cn(
+                  'border-b border-border align-top last:border-0',
+                  !mood.isActive && 'opacity-70',
+                  dragId === mood.id && 'opacity-40',
+                  dropId === mood.id && dragId !== mood.id && 'bg-primary/10 outline outline-2 outline-primary',
+                )}
+              >
                 <td className="px-3 py-2">
-                  <div className="flex gap-1">
-                    <button onClick={() => move(mood, -1)} aria-label="Move up" className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground">
+                  <div className="flex items-center gap-1">
+                    <span className="cursor-grab text-muted-foreground active:cursor-grabbing" title="Drag to move">
+                      <GripVertical className="size-4" />
+                    </span>
+                    <span className="w-5 text-center text-xs text-muted-foreground">{i + 1}</span>
+                    <button
+                      onClick={() => move(mood, -1)}
+                      disabled={ordering || i === 0}
+                      aria-label="Move up"
+                      className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
+                    >
                       <ArrowUp className="size-4" />
                     </button>
-                    <button onClick={() => move(mood, 1)} aria-label="Move down" className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground">
+                    <button
+                      onClick={() => move(mood, 1)}
+                      disabled={ordering || i === visible.length - 1}
+                      aria-label="Move down"
+                      className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
+                    >
                       <ArrowDown className="size-4" />
                     </button>
                   </div>

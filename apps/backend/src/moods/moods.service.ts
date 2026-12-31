@@ -47,10 +47,17 @@ export class MoodsService {
 
   // Saves a whole new order at once (the admin page sends every id in its
   // new position after a move up/down), so positions never collide.
+  // One SQL statement, so it is all-or-nothing and takes a single trip to
+  // the database - the old one-update-per-mood transaction could run out
+  // of time on the live server and roll the whole new order back.
   async reorder(ids: string[]) {
-    await this.prisma.db.$transaction(
-      ids.map((id, index) => this.prisma.db.mood.update({ where: { id }, data: { sortOrder: index + 1 } })),
-    );
+    if (ids.length) {
+      await this.prisma.db.$executeRaw`
+        UPDATE "moods" AS m
+        SET "sortOrder" = o.pos::int
+        FROM unnest(${ids}::text[]) WITH ORDINALITY AS o(id, pos)
+        WHERE m.id = o.id`;
+    }
     return this.list();
   }
 
